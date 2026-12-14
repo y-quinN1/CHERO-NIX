@@ -5,12 +5,14 @@ import {
   Bookmark,
   Briefcase,
   Check,
+  CheckCircle2,
   Clock,
   Code2,
   Flame,
   FolderGit2,
   History,
   LogIn,
+  Mail,
   Palette,
   Pencil,
   PlusSquare,
@@ -55,7 +57,7 @@ export default function MiPerfilPage({
   onShowToast,
   onAddNotificacion,
 }) {
-  const { user: sessionUser, setUser } = useAuth();
+  const { user: sessionUser, setUser, notice, setNotice } = useAuth();
   const [dashboardData, setDashboardData] = useState(null);
   const [loadingDash, setLoadingDash] = useState(false);
   const [dashError, setDashError] = useState('');
@@ -133,6 +135,7 @@ export default function MiPerfilPage({
         accountLabel: activeUser.accountLabel || 'CUENTA',
         displayName: activeUser.displayName || activeUser.username,
         handle: activeUser.username,
+        email: activeUser.email || '',
         bio: activeUser.bio || '',
         specialties: activeUser.specialties || [],
         technologies: activeUser.technologies || [],
@@ -149,6 +152,7 @@ export default function MiPerfilPage({
       accountLabel: 'MODO LOCAL',
       displayName: miUsuario.autor,
       handle: miUsuario.autor,
+      email: '',
       bio: guestProfile.bio || '',
       specialties: guestProfile.specialties?.length
         ? guestProfile.specialties
@@ -347,6 +351,35 @@ export default function MiPerfilPage({
 
   return (
     <div className="space-y-5">
+      {/* Confirmación de creación de cuenta / sesión */}
+      {notice ? (
+        <div
+          role="status"
+          className="retro-window p-3.5 bg-[#2E8B75]/15 border-[#2E8B75] flex items-start justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5 text-xs leading-relaxed text-[var(--text-main)]">
+            <CheckCircle2 className="w-4 h-4 text-[#2E8B75] shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="font-semibold">{notice}</p>
+              {perfil.email ? (
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Correo asociado a tu cuenta:{' '}
+                  <strong className="text-[var(--text-main)] font-mono-tech">{perfil.email}</strong>
+                </p>
+              ) : null}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNotice('')}
+            aria-label="Cerrar aviso"
+            className="retro-btn-sm bg-[var(--bg-inset)] text-[var(--text-main)] p-1 cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ) : null}
+
       {/* Aviso de Modo Demo o Sesión Local */}
       {perfil.isDemo ? (
         <div className="retro-window p-3.5 bg-[#E6A13C]/15 flex flex-wrap items-center justify-between gap-3">
@@ -440,6 +473,16 @@ export default function MiPerfilPage({
                   <p className="font-mono-tech text-xs text-[var(--text-muted)]">
                     @{perfil.handle}
                   </p>
+                  {perfil.isAuthenticated && perfil.email ? (
+                    <p className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)] bg-[var(--bg-inset)] border border-[var(--border-ink)] px-2 py-0.5">
+                      <Mail className="w-3.5 h-3.5 text-[#5C4B8A] shrink-0" />
+                      <span>Correo asociado:</span>
+                      <span className="font-mono-tech text-[var(--text-main)] break-all">
+                        {perfil.email}
+                      </span>
+                      <span className="text-[10px] opacity-80">(privado)</span>
+                    </p>
+                  ) : null}
                 </div>
 
                 {perfil.bio ? (

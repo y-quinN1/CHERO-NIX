@@ -4,7 +4,7 @@ import AuthShell, { Field, inputClass } from '../components/AuthShell';
 import { useAuth } from '../auth/useAuth';
 
 export default function RegistroPage() {
-  const { register } = useAuth();
+  const { register, setNotice } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({
     username: '',
@@ -29,12 +29,15 @@ export default function RegistroPage() {
     }
     setBusy(true);
     try {
-      await register({
+      const createdUser = await register({
         username: form.username,
         displayName: form.displayName || form.username,
         email: form.email,
         password: form.password,
       });
+      setNotice(
+        `¡Cuenta creada con éxito! Sesión iniciada como @${createdUser?.username || form.username}. Tu cuenta ya está activa al instante.`
+      );
       navigate('/mi-perfil', { replace: true });
     } catch (err) {
       setError(err.message);
@@ -46,7 +49,7 @@ export default function RegistroPage() {
   return (
     <AuthShell
       title="NUEVO JUGADOR"
-      subtitle="Alta de desarrollador. La contraseña se hashea en el servidor (nunca en texto plano)."
+      subtitle="Alta de desarrollador. Tu cuenta queda activa al instante (sin envío de correos externos en esta versión)."
       footer={
         <p className="text-center text-xs text-[var(--text-muted)] mt-4">
           ¿Ya tienes ficha?{' '}
