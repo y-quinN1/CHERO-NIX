@@ -42,15 +42,27 @@ export default function RecuperarPasswordPage() {
   return (
     <AuthShell
       title="RECUPERAR CONTRASEÑA"
-      subtitle="Ingresa el correo de tu cuenta y sigue las instrucciones que te enviaremos."
+      subtitle="Ingresa el correo de tu cuenta o un código de recuperación válido."
       footer={
-        <p className="text-center text-xs mt-4">
+        <div className="text-center text-xs mt-4 flex items-center justify-center gap-4">
           <Link to="/login" className="underline text-[var(--text-muted)]">
-            Volver al login
+            Volver a iniciar sesión
           </Link>
-        </p>
+          <Link to="/demo" className="underline text-[#2E8B75] font-semibold">
+            Entrar en Modo Demo
+          </Link>
+        </div>
       }
     >
+      <div className="retro-inset p-2.5 text-xs text-[var(--text-muted)] leading-relaxed">
+        <strong className="text-[var(--text-main)]">Aviso:</strong> el envío automático de correos
+        externos no está habilitado en esta versión, por lo que no llegará un mensaje a tu bandeja.
+        Si olvidaste tu acceso, puedes crear una cuenta nueva o entrar en{' '}
+        <Link to="/demo" className="underline text-[#2E8B75] font-semibold">
+          Modo Demo (dummy1)
+        </Link>
+        .
+      </div>
       <form onSubmit={onRecover} className="space-y-3">
         <Field label="CORREO DE LA CUENTA">
           <input type="email" className={inputClass} value={email} onChange={(e) => setEmail(e.target.value)} />
