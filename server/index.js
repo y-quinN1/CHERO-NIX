@@ -127,7 +127,7 @@ export function createApp({ dataDir, allowDevReset = false } = {}) {
       displayName: user.displayName,
       email: user.accountType === 'real' ? user.email : undefined,
       accountType: user.accountType,
-      accountLabel: user.accountLabel || (user.accountType === 'real' ? 'CUENTA' : 'DEMO / TEST ACCOUNT'),
+      accountLabel: user.accountLabel || (user.accountType === 'real' ? 'CUENTA' : 'CUENTA DEMO'),
       bio: user.bio || '',
       specialties: user.specialties || [],
       technologies: user.technologies || [],

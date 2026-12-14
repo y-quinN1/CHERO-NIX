@@ -1,16 +1,115 @@
-# React + Vite
+# CHERO-NIX — Portafolio Dev Validado por IA en AWS
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+![CHERO-NIX Banner](./public/og-image.png)
 
-Currently, two official plugins are available:
+> **"LinkedIn te deja decir que sabes; CHERO-NIX lo demuestra con código auditado."**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**CHERO-NIX** es una red social técnica gamificada con estética **Retro Arcade 16-Bit** donde desarrolladores, especialistas Cloud/DevOps y profesionales de ciberseguridad publican proyectos reales, reciben **Revisión Técnica IA serverless en AWS**, desbloquean retos verificados automáticamente (sin farmeo manual) y construyen reputación técnica comprobable.
 
-## React Compiler
+Proyecto desarrollado para el **Hackathon AWS desde Cero (Código Facilito + Amazon Web Services)**.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the Oxlint configuration
+## 🎮 Demo en Vivo y Acceso Rápido para el Jurado
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- **Repositorio oficial:** [https://github.com/y-quinN1/CHERO-NIX](https://github.com/y-quinN1/CHERO-NIX)
+- **Demo en línea:** *(Actualiza aquí tu enlace de AWS Amplify tras conectar el repositorio)*
+- **Cuenta Demo en 1 clic (sin contraseña):**
+  1. Abre la aplicación y haz clic en **`PROBAR CUENTA DEMO`** en el banner superior (o ve a `/login` → **`ENTRAR EN MODO DEMO`**).
+  2. Entrarás con el perfil aislado **`dummy1` (Nivel 67 · Arquitecto Sénior)** con proyectos, insignias y métricas precargadas listos para probar sin afectar cuentas reales.
+
+---
+
+## 🎯 Problema e Impacto Tecnológico
+
+En la industria de software actual, los currículums tradicionales listan decenas de tecnologías sin evidencia verificable, mientras que los repositorios sueltos carecen de contexto arquitectónico y retroalimentación estructurada.
+
+**Casos de uso principales:**
+1. **Desarrolladores e Ingenieros Cloud/SecOps:** convierten sus repositorios y despliegues en un portafolio interactivo con diagnóstico técnico, puntaje de calidad y reputación acumulada (`XP`).
+2. **Empresas y Reclutadores Técnicos:** filtran talento disponible para ofertas laborales (*Contratable*) respaldado por proyectos en **Lista Blanca**, stack verificado y calidad auditada en lugar de autoevaluaciones subjetivas.
+3. **Educación, Bootcamps y Comunidades:** gamifica el aprendizaje práctico mediante retos semanales que se acreditan únicamente al publicar código real o aportar revisiones constructivas a otros colegas.
+
+---
+
+## ☁️ Arquitectura en Amazon Web Services (AWS)
+
+CHERO-NIX emplea una arquitectura **100% Serverless orientada a eventos** para el muro comunitario y la auditoría técnica, logrando **costo cero en reposo**, escalabilidad automática bajo demanda y mantenimiento operativo mínimo.
+
+```mermaid
+flowchart LR
+    U["Navegador / Desarrollador\n(Modo Día & Noche 16-Bit)"]
+    AMP["AWS Amplify\nHosting SPA (React 19 + Vite)"]
+    LMB["AWS Lambda\n(Function URL Serverless)\nValidación + Motor Revisión IA"]
+    DDB[("Amazon DynamoDB\nTabla: DevsocialPosting\nPublicaciones, Auditoría y Prestigio")]
+
+    U -->|HTTPS| AMP
+    U -->|GET / POST JSON| LMB
+    LMB -->|Evaluación técnica + PutItem / Scan / UpdateItem| DDB
+```
+
+### Servicios de AWS utilizados
+- **AWS Lambda (Function URL):** expone el endpoint HTTPS serverless que recibe nuevas publicaciones (`accion: "crear"`), ejecuta la lógica de auditoría técnica automatizada y procesa los votos de prestigio por criterio (`accion: "votar"`).
+- **Amazon DynamoDB (`DevsocialPosting`):** almacena de forma persistente, rápida y sin servidores cada proyecto publicado, su stack tecnológico, el puntaje/diagnóstico de auditoría IA y el prestigio acumulado.
+- **AWS Amplify (Hosting Frontend):** distribución continua de la SPA compilada con Vite desde GitHub con soporte de rutas cliente (`_redirects`).
+
+---
+
+## 🤖 ¿Qué hace exactamente la "Revisión Técnica IA"?
+
+Cada vez que un usuario publica un proyecto desde el editor técnico del Muro:
+
+1. **Captura estructurada:** el editor técnico incluye plantillas de ingeniería (*Arquitectura*, *Lanzamiento*, *SecOps / Fix*), soporte Markdown seguro y telemetría previa de calidad.
+2. **Evaluación en AWS Lambda:** el backend analiza el contexto técnico enviado (claridad del problema/arquitectura, tecnologías declaradas en `stack`, categoría y presencia de enlace verificable `http/https`).
+3. **Resultado transparente en cada tarjeta:**
+   - **Puntaje (`0–100`):** visible con barra de progreso y código de color.
+   - **Diagnóstico e Insignia:** explicación legible de las fortalezas o áreas de mejora del proyecto (ej. *Cloud Architect*, *SecOps Ninja*, *Ship Fast*).
+   - **Clasificación comunitaria:** proyectos con prestigio ≥ 60 XP entran en **`LISTA BLANCA`**; proyectos con menor puntaje o fallos reportados pasan a **`ZONA DE CUARENTENA`** para recibir retroalimentación y mejorar.
+4. **Validación automática anti-farmeo (`/retos`):** ningún reto se puede marcar manualmente con un clic. El sistema verifica automáticamente la actividad real (ej. tener un proyecto en `LISTA BLANCA` con puntaje IA ≥ 80 o desplegar con stack `AWS`/`Docker`/`Terraform`/`CI/CD`) y acredita la XP una única vez.
+
+---
+
+## 🚀 Cómo ejecutarlo localmente (3 comandos)
+
+Requisitos: **Node.js 20+** y **npm**.
+
+```bash
+npm install
+npm run dev
+```
+
+- Abre `http://localhost:5173` en tu navegador (levanta simultáneamente el frontend en Vite y el servidor Express local de cuentas en el puerto `8787`).
+- Para generar el paquete optimizado de producción:
+
+```bash
+npm run build
+```
+
+---
+
+## 🛡️ Seguridad y Decisiones de Ingeniería
+
+- **Prevención XSS:** renderizado propio de Markdown y bloques de código en React **sin usar `dangerouslySetInnerHTML`** y sanitización estricta de enlaces (`sanitizeSafeUrl` bloquea esquemas `javascript:` y `data:`).
+- **Protección de endpoint:** timeouts con `AbortSignal.timeout` y enfriamiento (*cooldown*) anti-spam en cliente para evitar ráfagas accidentales hacia AWS Lambda, complementado con respaldo automático sin conexión.
+- **Rendimiento fluido (0 lag):** estado de formularios aislado (`PostComposer`), buscador con *debounce* de 260 ms, componentes críticos memorizados (`React.memo`) y capas visuales CRT estáticas libres de filtros costosos por CPU.
+
+---
+
+## 🔍 Transparencia Técnica (Alcance actual y siguientes pasos)
+
+Para facilitar una evaluación honesta y clara por parte del jurado:
+
+| Módulo | Persistencia actual | Detalle |
+| :--- | :--- | :--- |
+| **Publicaciones del Muro, Auditoría IA y Votos de Prestigio** | **Nube real (`AWS Lambda` + `Amazon DynamoDB`)** | Compartido en vivo entre todos los visitantes conectados. |
+| **Cuentas, Sesión Demo (`dummy1`) y Perfil** | **Servidor Express (`/api`) + Respaldo Sandbox Local** | En entorno local usa cookies `HttpOnly` + `bcrypt`; si se despliega solo el frontend estático, activa automáticamente un sandbox local en el navegador para que `/login`, `/demo` y `/mi-perfil` funcionen siempre sin errores. |
+| **Comentarios, Debates, Encuesta, Cosméticos y Retos Semanales** | **Navegador (`localStorage`)** | Persistencia del lado del cliente en esta versión MVP del hackatón. |
+
+**Siguientes pasos (Roadmap post-hackatón):**
+1. Migrar comentarios, debates y acreditación de retos semanales a tablas dedicadas en **Amazon DynamoDB** con autenticación gestionada mediante **Amazon Cognito**.
+2. Incorporar inspección profunda de repositorios públicos mediante **Amazon Bedrock** para auditar directamente el árbol de código y `Dockerfile` / plantillas IaC.
+
+---
+
+## 📄 Licencia y Autoría
+
+Desarrollado por **y-quinN1** durante el periodo oficial del **Hackathon AWS desde Cero (11 al 14 de diciembre de 2026)**.

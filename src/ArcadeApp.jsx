@@ -84,6 +84,7 @@ export default function ArcadeApp() {
     mergeCommunityPosts([], readStorage('cheronix_seed_votes', {}))
   );
   const [cargando, setCargando] = useState(true);
+  const [errorRed, setErrorRed] = useState(false);
   const [publicando, setPublicando] = useState(false);
 
   const [busqueda, setBusqueda] = useState('');
@@ -133,17 +134,38 @@ export default function ArcadeApp() {
     writeStorage('cheronix_theme', theme);
   }, [theme]);
 
+  const cargarPublicaciones = useCallback(async () => {
+    setCargando(true);
+    try {
+      const res = await fetch(API_URL, { signal: AbortSignal.timeout(12000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        setPosts(mergeCommunityPosts(data, readStorage('cheronix_seed_votes', {})));
+        setErrorRed(false);
+      }
+    } catch (err) {
+      console.error('Error cargando publicaciones:', err);
+      setErrorRed(true);
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
   useEffect(() => {
     let activo = true;
     const obtenerPosts = async () => {
       try {
         const res = await fetch(API_URL, { signal: AbortSignal.timeout(12000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (activo && Array.isArray(data)) {
           setPosts(mergeCommunityPosts(data, readStorage('cheronix_seed_votes', {})));
+          setErrorRed(false);
         }
       } catch (err) {
         console.error('Error cargando publicaciones:', err);
+        if (activo) setErrorRed(true);
       } finally {
         if (activo) setCargando(false);
       }
@@ -295,7 +317,11 @@ export default function ArcadeApp() {
         return false;
       } catch (err) {
         console.error('Error publicando:', err);
-        showToast('NO SE PUDO CONECTAR CON EL SERVIDOR', '#D95B43');
+        setErrorRed(true);
+        showToast(
+          'SIN CONEXIÓN CON AWS LAMBDA: REVISA TU INTERNET (TU BORRADOR SIGUE INTACTO)',
+          '#D95B43'
+        );
         return false;
       } finally {
         setPublicando(false);
@@ -689,9 +715,12 @@ export default function ArcadeApp() {
           {route.pagina === 'muro' && (
             <MuroPage
               miUsuario={miUsuario}
+              sessionUser={sessionUser}
               publicando={publicando}
               onCrear={handleCrear}
               cargando={cargando}
+              errorRed={errorRed}
+              onReintentarCarga={cargarPublicaciones}
               postsFiltrados={postsConBusquedaYCategoria}
               rankingDevs={rankingDevs}
               filtroCategoria={filtroCategoria}

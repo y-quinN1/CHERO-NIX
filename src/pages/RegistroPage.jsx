@@ -92,7 +92,7 @@ export default function RegistroPage() {
           disabled={busy}
           className="retro-btn w-full bg-[#5C4B8A] text-[#FBF8F1] py-2.5 font-pixel text-[11px] cursor-pointer"
         >
-          {busy ? 'GRABANDO…' : 'INSERT COIN // REGISTRAR'}
+          {busy ? 'GRABANDO…' : 'CREAR CUENTA'}
         </button>
       </form>
     </AuthShell>

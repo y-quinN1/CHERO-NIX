@@ -15,7 +15,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
               </div>
               <div>
                 <p className="font-pixel text-sm tracking-wider">CHERO-NIX</p>
-                <p className="text-[11px] text-[#EDE5D5]/85">Insert coin // autenticación</p>
+                <p className="text-[11px] text-[#EDE5D5]/85">Cabina de acceso // autenticación</p>
               </div>
             </Link>
             <span className="font-pixel text-[9px] px-2 py-1 bg-[#2E8B75] border border-[#2B2638]">

@@ -243,7 +243,7 @@ export async function ensureDemoTemplate(store) {
       email: 'demo@chero-nix.local',
       passwordHash,
       accountType: 'demo-template',
-      accountLabel: 'DEMO / TEST ACCOUNT',
+      accountLabel: 'CUENTA DEMO',
       bio: 'Perfil de demostración de CHERO-NIX. Todos los proyectos, logros y retos son ficticios y sirven para probar la máquina arcade. No equivalen a experiencia profesional real.',
       specialties: ['Full Stack', 'Backend', 'DevOps', 'SecOps', 'AWS'],
       technologies: [

@@ -140,7 +140,7 @@ const TopBars = React.memo(function TopBars({
 
           {/* Acciones Sociales: Notificaciones, Mi Perfil, Día/Noche */}
           <div className="flex items-center gap-2 order-2 xl:order-4 relative">
-            <div className="relative">
+            <div>
               <button
                 type="button"
                 onClick={toggleNotif}
@@ -156,7 +156,7 @@ const TopBars = React.memo(function TopBars({
               </button>
 
               {mostrarNotif && (
-                <div className="retro-window absolute right-0 mt-2 w-72 sm:w-80 z-50 overflow-hidden">
+                <div className="retro-window absolute right-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-24px)] z-50 overflow-hidden">
                   <div className="bg-[#313E5E] text-[#FBF8F1] px-3 py-2 border-b-2 border-[var(--border-ink)] flex items-center justify-between">
                     <span className="font-pixel text-[10px]">NOTIFICACIONES</span>
                     <button
@@ -234,7 +234,7 @@ const TopBars = React.memo(function TopBars({
                 className="retro-btn-sm px-2 py-1 bg-[#E6A13C] text-[#2B2638] font-pixel text-[9px] inline-flex items-center gap-1"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                LOGIN
+                ENTRAR
               </Link>
             )}
 

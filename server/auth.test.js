@@ -232,7 +232,7 @@ test('modo demo nivel 67, catálogo y aislamiento de plantilla', async () => {
     assert.equal(demo.res.status, 200);
     assert.equal(demo.data.user.username, 'dummy1');
     assert.equal(demo.data.user.nivel, 67);
-    assert.equal(demo.data.user.accountLabel, 'DEMO / TEST ACCOUNT');
+    assert.equal(demo.data.user.accountLabel, 'CUENTA DEMO');
 
     const dash = await api('/api/dashboard');
     assert.ok(dash.data.projects.length >= 12);

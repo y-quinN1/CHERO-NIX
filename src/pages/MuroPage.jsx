@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Loader2,
   BarChart3,
@@ -7,6 +8,11 @@ import {
   Trophy,
   UserPlus,
   ArrowRight,
+  Sparkles,
+  Gamepad2,
+  X,
+  WifiOff,
+  RefreshCw,
 } from 'lucide-react';
 import RetroWindow from '../components/RetroWindow';
 import PixelAvatar from '../components/PixelAvatar';
@@ -17,9 +23,12 @@ const EMPTY_COMMENTS = [];
 
 export default function MuroPage({
   miUsuario,
+  sessionUser,
   publicando,
   onCrear,
   cargando,
+  errorRed,
+  onReintentarCarga,
   postsFiltrados,
   rankingDevs,
   filtroCategoria,
@@ -39,10 +48,106 @@ export default function MuroPage({
   onVotarPoll,
   onNavegar,
 }) {
+  const [mostrarBienvenida, setMostrarBienvenida] = useState(() => {
+    try {
+      return localStorage.getItem('cheronix_welcome_dismissed') !== '1';
+    } catch {
+      return true;
+    }
+  });
+
+  const ocultarBienvenida = () => {
+    setMostrarBienvenida(false);
+    try {
+      localStorage.setItem('cheronix_welcome_dismissed', '1');
+    } catch {
+      // ignore
+    }
+  };
+
   const totalVotosPoll = poll.opciones.reduce((acc, o) => acc + o.votos, 0);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <div className="space-y-5">
+      {/* BANNER DE CONTEXTO RÁPIDO (primeros 10 segundos para jueces y nuevos visitantes) */}
+      {mostrarBienvenida && (
+        <div className="retro-window overflow-hidden">
+          <div className="bg-[#313E5E] text-[#FBF8F1] px-3.5 py-2 border-b-2 border-[var(--border-ink)] flex items-center justify-between gap-2">
+            <span className="font-pixel text-[10px] inline-flex items-center gap-1.5 text-[#E6A13C]">
+              <Sparkles className="w-3.5 h-3.5" />
+              BIENVENIDO A CHERO-NIX // PORTAFOLIO DEV VALIDADO POR IA EN AWS
+            </span>
+            <button
+              type="button"
+              onClick={ocultarBienvenida}
+              aria-label="Cerrar mensaje de bienvenida"
+              className="text-[#EDE5D5]/80 hover:text-[#FBF8F1] p-0.5 cursor-pointer"
+              title="Ocultar aviso"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[var(--bg-card)]">
+            <p className="text-xs sm:text-sm text-[var(--text-main)] leading-relaxed max-w-3xl">
+              <strong>CHERO-NIX:</strong> tu portafolio de ingeniería validado con código real. Publica proyectos, recibe{' '}
+              <strong className="text-[#5C4B8A]">auditoría técnica automática en AWS Lambda</strong>, desbloquea retos sin farmeo y escala en el Salón de la Fama.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {sessionUser ? (
+                <button
+                  type="button"
+                  onClick={() => onNavegar('mi-perfil')}
+                  className="retro-btn-sm bg-[#2E8B75] text-[#FBF8F1] px-3 py-1.5 font-pixel text-[9px] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Gamepad2 className="w-3.5 h-3.5" />
+                  IR A MI PERFIL ({sessionUser.username})
+                </button>
+              ) : (
+                <Link
+                  to="/demo"
+                  className="retro-btn-sm bg-[#2E8B75] text-[#FBF8F1] px-3 py-1.5 font-pixel text-[9px] inline-flex items-center gap-1.5"
+                >
+                  <Gamepad2 className="w-3.5 h-3.5" />
+                  PROBAR CUENTA DEMO
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavegar('retos')}
+                className="retro-btn-sm bg-[#E6A13C] text-[#2B2638] px-3 py-1.5 font-pixel text-[9px] cursor-pointer"
+              >
+                VER RETOS
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AVISO AMABLE CUANDO NO HAY CONEXIÓN CON AWS LAMBDA */}
+      {errorRed && (
+        <div
+          role="alert"
+          className="retro-window p-3 border-2 border-[#D95B43] flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm">
+            <WifiOff className="w-4 h-4 text-[#D95B43] shrink-0" />
+            <span>
+              <strong>Sin conexión con AWS Lambda:</strong> estás viendo el catálogo local de respaldo. Verifica tu internet para sincronizar o publicar en vivo.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onReintentarCarga}
+            disabled={cargando}
+            className="retro-btn-sm bg-[#E6A13C] text-[#2B2638] px-3 py-1 font-pixel text-[9px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+          >
+            <RefreshCw className={`w-3 h-3 ${cargando ? 'animate-spin' : ''}`} />
+            REINTENTAR
+          </button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {/* COLUMNA CENTRAL SOCIAL (8 cols) */}
       <div className="lg:col-span-8 space-y-5">
         {/* TIRA DE DESTACADOS / PROGRAMADORES ACTIVOS */}
@@ -303,6 +408,7 @@ export default function MuroPage({
           </div>
         </RetroWindow>
       </aside>
+      </div>
     </div>
   );
 }

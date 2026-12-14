@@ -418,7 +418,7 @@ export default function MiPerfilPage({
               }`}
             >
               <Briefcase className="w-3 h-3" />
-              {perfil.disponible ? 'Disponible / Open to Work' : 'Ocupado'}
+              {perfil.disponible ? 'Disponible para ofertas' : 'Ocupado'}
             </span>
           </div>
         }
@@ -645,7 +645,7 @@ export default function MiPerfilPage({
                   onChange={(e) => setEditForm({ ...editForm, availability: e.target.value })}
                   className={INPUT_RETRO}
                 >
-                  <option value="disponible">Disponible / Open to Work</option>
+                  <option value="disponible">Disponible para ofertas</option>
                   <option value="ocupado">Ocupado / En proyecto actual</option>
                 </select>
               </div>

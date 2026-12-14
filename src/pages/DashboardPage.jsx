@@ -88,7 +88,7 @@ export default function DashboardPage() {
     <div className="space-y-5">
       {user?.isDemo ? (
         <div className="retro-inset p-3 text-xs">
-          <strong>MODO DEMO / TEST ACCOUNT.</strong> Datos ficticios de dummy1. Los cambios viven
+          <strong>MODO CUENTA DEMO.</strong> Datos ficticios de dummy1. Los cambios viven
           solo en esta sesión sandbox y no alteran cuentas reales ni la plantilla.
         </div>
       ) : null}
