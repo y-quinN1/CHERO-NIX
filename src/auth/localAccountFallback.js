@@ -433,6 +433,10 @@ export async function handleLocalApiFallback(path, { method = 'GET', body } = {}
 
   // POST /api/projects
   if (cleanPath === '/api/projects' && upperMethod === 'POST') {
+    const ownedCount = (state.projects || []).filter((p) => p.ownerId === currentUser.id).length;
+    if (ownedCount >= 30) {
+      throw makeError('Llegaste al límite de 30 proyectos por cuenta.', 429);
+    }
     const title = String(body?.title || '').trim();
     const description = String(body?.description || '').trim();
     const stack = String(body?.stack || '').trim();
@@ -486,6 +490,10 @@ export async function handleLocalApiFallback(path, { method = 'GET', body } = {}
 
   // POST /api/challenges/:id/complete
   if (cleanPath.startsWith('/api/challenges/') && cleanPath.endsWith('/complete') && upperMethod === 'POST') {
+    const ownedCount = (state.projects || []).filter((p) => p.ownerId === currentUser.id).length;
+    if (ownedCount === 0) {
+      throw makeError('Debes contar con al menos un proyecto publicado en tu cuenta para acreditar retos.', 400);
+    }
     const id = cleanPath.replace('/api/challenges/', '').replace('/complete', '');
     const chal = state.challenges.find((c) => c.id === id && c.ownerId === currentUser.id);
     if (!chal) throw makeError('Reto no encontrado.', 404);

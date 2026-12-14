@@ -62,6 +62,11 @@ export default function LoginPage() {
         </p>
       }
     >
+      {import.meta.env.VITE_ENABLE_LOCAL_FALLBACK === 'true' ? (
+        <div className="retro-inset p-2.5 text-xs text-[var(--text-main)]">
+          <strong>Modo demostración local:</strong> usa el botón verde <strong>ENTRAR EN MODO DEMO</strong> abajo o una clave ficticia (no uses contraseñas reales).
+        </div>
+      ) : null}
       <form onSubmit={onSubmit} className="space-y-3">
         <Field label="CORREO O USUARIO">
           <input

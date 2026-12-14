@@ -153,9 +153,63 @@ export const COMMUNITY_SEED_POSTS = [
   },
 ];
 
+function toSafeString(val, fallback = '', maxLen = 2000) {
+  if (typeof val === 'string') return val.trim().slice(0, maxLen);
+  if (typeof val === 'number' || typeof val === 'boolean') {
+    return String(val).trim().slice(0, maxLen);
+  }
+  if (Array.isArray(val)) {
+    return val
+      .map((item) => (typeof item === 'string' || typeof item === 'number' ? String(item).trim() : ''))
+      .filter(Boolean)
+      .join(', ')
+      .slice(0, maxLen);
+  }
+  return fallback;
+}
+
+export function normalizeCommunityPost(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const titulo = toSafeString(raw.titulo, '', 160);
+  const autor = toSafeString(raw.autor, 'Programador', 60) || 'Programador';
+  const descripcion = toSafeString(raw.descripcion ?? raw.codigo, '', 2400);
+  if (!titulo && !descripcion) return null;
+
+  const prestigioNum = Number(raw.prestigio);
+  const prestigio = Number.isFinite(prestigioNum) ? Math.max(-500, Math.min(100000, prestigioNum)) : 0;
+
+  let auditoria;
+  if (raw.auditoria && typeof raw.auditoria === 'object' && !Array.isArray(raw.auditoria)) {
+    const rawScore = Number(raw.auditoria.score);
+    auditoria = {
+      score: Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : 75,
+      insignia: toSafeString(raw.auditoria.insignia, 'Constructor Verificado', 60) || 'Constructor Verificado',
+      estado: toSafeString(raw.auditoria.estado, prestigio >= 60 ? 'LISTA BLANCA' : 'CUARENTENA', 40),
+      diagnostico: toSafeString(
+        raw.auditoria.diagnostico,
+        'Análisis técnico completado sobre descripción, stack y repositorio.',
+        500
+      ),
+    };
+  }
+
+  return {
+    id: toSafeString(raw.id, '', 120) || `post-${autor.toLowerCase()}-${titulo.toLowerCase().slice(0, 32)}`,
+    autor,
+    rol: toSafeString(raw.rol, 'Proyecto', 60) || 'Proyecto',
+    disponible: raw.disponible === undefined ? true : Boolean(raw.disponible),
+    prestigio,
+    titulo: titulo || 'Proyecto Técnico',
+    stack: toSafeString(raw.stack, 'Software, Código Abierto', 240) || 'Software, Código Abierto',
+    url_descarga: toSafeString(raw.url_descarga, '', 500),
+    descripcion,
+    ...(auditoria ? { auditoria } : {}),
+  };
+}
+
 function postKey(post) {
-  const autor = String(post?.autor || '').trim().toLowerCase();
-  const titulo = String(post?.titulo || '').trim().toLowerCase();
+  const autor = toSafeString(post?.autor, '', 60).toLowerCase();
+  const titulo = toSafeString(post?.titulo, '', 160).toLowerCase();
   return `${autor}::${titulo}`;
 }
 
@@ -165,7 +219,8 @@ export function mergeCommunityPosts(apiPosts = [], seedVotes = {}) {
   const merged = [];
 
   if (Array.isArray(apiPosts)) {
-    for (const post of apiPosts) {
+    for (const rawPost of apiPosts) {
+      const post = normalizeCommunityPost(rawPost);
       if (!post) continue;
       const key = postKey(post);
       if ((post.id && seenIds.has(post.id)) || seenKeys.has(key)) continue;

@@ -14,7 +14,7 @@ import EditarPerfilPage from './pages/EditarPerfilPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import { useAuth } from './auth/useAuth';
 import { INITIAL_POLL, INITIAL_DEBATES, evaluarRetosUsuario } from './utils/levels';
-import { mergeCommunityPosts } from './utils/communitySeeds';
+import { mergeCommunityPosts, normalizeCommunityPost } from './utils/communitySeeds';
 import { sanitizeSafeUrl } from './utils/url';
 import {
   CosmeticsContext,
@@ -303,7 +303,8 @@ export default function ArcadeApp() {
           body: JSON.stringify(payload),
           signal: AbortSignal.timeout(15000),
         });
-        const nuevo = await res.json();
+        const rawNuevo = await res.json();
+        const nuevo = normalizeCommunityPost(rawNuevo);
         if (nuevo && nuevo.id) {
           setPosts((prev) => (prev.some((p) => p.id === nuevo.id) ? prev : [nuevo, ...prev]));
           if (!sessionUser) {

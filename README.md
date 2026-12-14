@@ -48,9 +48,9 @@ flowchart LR
 ```
 
 ### Servicios de AWS utilizados
-- **AWS Lambda (Function URL):** expone el endpoint HTTPS serverless que recibe nuevas publicaciones (`accion: "crear"`), ejecuta la lógica de auditoría técnica automatizada y procesa los votos de prestigio por criterio (`accion: "votar"`).
+- **AWS Lambda (Function URL — código fuente en [`aws/lambda-auditor.mjs`](./aws/lambda-auditor.mjs)):** expone el endpoint HTTPS serverless que recibe nuevas publicaciones (`accion: "crear"`), ejecuta la lógica de auditoría técnica automatizada, valida longitudes/URLs y calcula en servidor los votos de prestigio según `criterio` (ignorando `delta` arbitrario del cliente).
 - **Amazon DynamoDB (`DevsocialPosting`):** almacena de forma persistente, rápida y sin servidores cada proyecto publicado, su stack tecnológico, el puntaje/diagnóstico de auditoría IA y el prestigio acumulado.
-- **AWS Amplify (Hosting Frontend):** distribución continua de la SPA compilada con Vite desde GitHub con soporte de rutas cliente (`_redirects`).
+- **AWS Amplify (Hosting Frontend + cabeceras en [`customHttp.yml`](./customHttp.yml)):** distribución continua de la SPA compilada con Vite desde GitHub con soporte de rutas cliente (`_redirects`) y cabeceras HTTP de seguridad.
 
 ---
 
@@ -112,4 +112,4 @@ Para facilitar una evaluación honesta y clara por parte del jurado:
 
 ## 📄 Licencia y Autoría
 
-Desarrollado por **y-quinN1** durante el periodo oficial del **Hackathon AWS desde Cero (11 al 14 de diciembre de 2026)**.
+Distribuido bajo licencia **MIT** (ver [`LICENSE`](./LICENSE)). Desarrollado por **y-quinN1** durante el periodo oficial del **Hackathon AWS desde Cero (11 al 14 de diciembre de 2026)**.

@@ -59,15 +59,6 @@ export default function DashboardPage() {
     }
   }
 
-  async function completeChallenge(id) {
-    try {
-      await api(`/api/challenges/${id}/complete`, { method: 'POST' });
-      await load();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
   async function removeProject(id) {
     try {
       await api(`/api/projects/${id}`, { method: 'DELETE' });
@@ -195,15 +186,9 @@ export default function DashboardPage() {
                     {challenge.title}
                   </span>
                   {challenge.status === 'completed' ? (
-                    <span className="font-pixel text-[9px] text-[#2E8B75]">OK</span>
+                    <span className="font-pixel text-[9px] text-[#2E8B75]">✓ COMPLETADO</span>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => completeChallenge(challenge.id)}
-                      className="retro-btn-sm px-2 py-1 font-pixel text-[9px] cursor-pointer"
-                    >
-                      COMPLETAR +150
-                    </button>
+                    <span className="font-pixel text-[9px] text-[var(--text-muted)]">PENDIENTE</span>
                   )}
                 </div>
               ))}

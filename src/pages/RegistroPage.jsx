@@ -56,6 +56,12 @@ export default function RegistroPage() {
         </p>
       }
     >
+      {import.meta.env.VITE_ENABLE_LOCAL_FALLBACK === 'true' ? (
+        <div className="retro-inset p-2.5 text-xs text-[var(--text-main)]">
+          <strong>Modo demostración local:</strong> los datos de prueba se guardan solo en tu navegador.{' '}
+          <strong className="text-[#D95B43]">No uses tu contraseña real.</strong>
+        </div>
+      ) : null}
       <form onSubmit={onSubmit} className="space-y-3">
         <Field label="USUARIO">
           <input name="username" className={inputClass} value={form.username} onChange={setField} />

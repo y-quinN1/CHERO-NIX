@@ -264,16 +264,6 @@ export default function MiPerfilPage({
     }
   };
 
-  const handleCompletarRetoCuenta = async (id) => {
-    try {
-      await api(`/api/challenges/${id}/complete`, { method: 'POST' });
-      onShowToast('RETO COMPLETADO (+150 XP)', '#2E8B75');
-      await refreshDashboard();
-    } catch (err) {
-      setDashError(err.message);
-    }
-  };
-
   const accountProjects = scopedDashboard?.projects || [];
   const wallProjects = miUsuario.proyectos || [];
   const totalAportes = accountProjects.length + wallProjects.length;
@@ -985,14 +975,14 @@ export default function MiPerfilPage({
                       <span className="truncate">{challenge.title}</span>
                     </span>
                     {challenge.status === 'completed' ? (
-                      <span className="font-pixel text-[9px] text-[#2E8B75] shrink-0">OK</span>
+                      <span className="font-pixel text-[9px] text-[#2E8B75] shrink-0">✓ COMPLETADO</span>
                     ) : (
                       <button
                         type="button"
-                        onClick={() => handleCompletarRetoCuenta(challenge.id)}
-                        className="retro-btn-sm bg-[#E6A13C] text-[#2B2638] px-2 py-1 font-pixel text-[8px] shrink-0 cursor-pointer"
+                        onClick={() => onNavegar('retos')}
+                        className="retro-btn-sm bg-[var(--bg-card)] text-[var(--text-muted)] px-2 py-1 font-pixel text-[8px] shrink-0 cursor-pointer"
                       >
-                        +150 XP
+                        VER RETO
                       </button>
                     )}
                   </div>

@@ -45,7 +45,8 @@ function createRateLimiter({ windowMs, max, message }) {
   const hits = new Map();
   return (req, res, next) => {
     const now = Date.now();
-    const key = `${req.ip || req.socket?.remoteAddress || 'local'}:${req.path}`;
+    const routePath = `${req.baseUrl || ''}${req.route?.path || req.path || ''}`.toLowerCase();
+    const key = `${req.ip || req.socket?.remoteAddress || 'local'}:${routePath}`;
     const entry = hits.get(key);
     if (!entry || entry.resetAt <= now) {
       hits.set(key, { count: 1, resetAt: now + windowMs });
@@ -81,7 +82,10 @@ export function createApp({ dataDir, allowDevReset = false } = {}) {
     message: 'Demasiadas sesiones demo creadas recientemente. Intenta más tarde.',
   });
 
+  const inFlightRegistrations = new Set();
+
   app.disable('x-powered-by');
+  app.set('trust proxy', 1);
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
@@ -277,42 +281,72 @@ export function createApp({ dataDir, allowDevReset = false } = {}) {
         return res.status(400).json({ error: errors[0] });
       }
 
-      const db = store.get();
-      if (db.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
-        return res.status(409).json({ error: 'Ese usuario ya está en uso.' });
-      }
-      if (db.users.some((u) => u.email === email && u.accountType === 'real')) {
-        return res.status(409).json({ error: 'Ese correo ya está registrado.' });
+      const unameKey = `u:${username.toLowerCase()}`;
+      const emailKey = `e:${email}`;
+      if (inFlightRegistrations.has(unameKey) || inFlightRegistrations.has(emailKey)) {
+        return res.status(409).json({ error: 'Solicitud de registro en curso. Intenta de nuevo.' });
       }
 
-      const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
-      const user = {
-        id: `user_${crypto.randomUUID()}`,
-        username,
-        displayName,
-        email,
-        passwordHash,
-        accountType: 'real',
-        accountLabel: 'CUENTA',
-        bio: '',
-        specialties: [],
-        technologies: [],
-        availability: 'disponible',
-        xp: 0,
-        fictional: false,
-        createdAt: new Date().toISOString(),
-      };
-      store.mutate((state) => {
-        state.users.push(user);
-        state.activity.unshift({
-          id: `act_${crypto.randomUUID()}`,
-          userId: user.id,
-          accountType: 'real',
-          text: 'Cuenta creada. Bienvenido al gabinete CHERO-NIX.',
-          at: user.createdAt,
-          fictional: false,
+      const db = store.get();
+      if (
+        db.users.some((u) => u.username.toLowerCase() === username.toLowerCase()) ||
+        db.users.some((u) => u.email === email && u.accountType === 'real')
+      ) {
+        return res.status(409).json({
+          error: 'No se pudo registrar con esos datos (usuario o correo no disponible).',
         });
-      });
+      }
+
+      inFlightRegistrations.add(unameKey);
+      inFlightRegistrations.add(emailKey);
+      let user;
+      try {
+        const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+        user = {
+          id: `user_${crypto.randomUUID()}`,
+          username,
+          displayName,
+          email,
+          passwordHash,
+          accountType: 'real',
+          accountLabel: 'CUENTA',
+          bio: '',
+          specialties: [],
+          technologies: [],
+          availability: 'disponible',
+          xp: 0,
+          fictional: false,
+          createdAt: new Date().toISOString(),
+        };
+        let conflict = false;
+        store.mutate((state) => {
+          if (
+            state.users.some((u) => u.username.toLowerCase() === username.toLowerCase()) ||
+            state.users.some((u) => u.email === email && u.accountType === 'real')
+          ) {
+            conflict = true;
+            return;
+          }
+          state.users.push(user);
+          state.activity.unshift({
+            id: `act_${crypto.randomUUID()}`,
+            userId: user.id,
+            accountType: 'real',
+            text: 'Cuenta creada. Bienvenido al gabinete CHERO-NIX.',
+            at: user.createdAt,
+            fictional: false,
+          });
+        });
+        if (conflict) {
+          return res.status(409).json({
+            error: 'No se pudo registrar con esos datos (usuario o correo no disponible).',
+          });
+        }
+      } finally {
+        inFlightRegistrations.delete(unameKey);
+        inFlightRegistrations.delete(emailKey);
+      }
+
       const session = createSession(user.id, false);
       setSessionCookie(res, session.id);
       return res.status(201).json({
@@ -321,7 +355,8 @@ export function createApp({ dataDir, allowDevReset = false } = {}) {
         user: publicUser(user),
       });
     } catch (err) {
-      return res.status(500).json({ error: err.message || 'No se pudo registrar.' });
+      console.error(err);
+      return res.status(500).json({ error: 'No se pudo completar el registro.' });
     }
   });
 
@@ -422,8 +457,10 @@ export function createApp({ dataDir, allowDevReset = false } = {}) {
     });
 
     const payload = { ...generic };
-    const isProduction = process.env.NODE_ENV === 'production';
-    if (!isProduction && (allowDevReset || process.env.ALLOW_DEV_RESET === 'true')) {
+    if (
+      process.env.NODE_ENV !== 'production' &&
+      (allowDevReset || process.env.ALLOW_DEV_RESET === 'true')
+    ) {
       payload.devResetToken = token;
       payload.message =
         'Recuperación en modo desarrollo: usa el token temporal en /recuperar-password.';
@@ -450,6 +487,7 @@ export function createApp({ dataDir, allowDevReset = false } = {}) {
       const user = db.users.find((u) => u.id === reset.userId && u.accountType === 'real');
       if (user) user.passwordHash = passwordHash;
       db.passwordResets = db.passwordResets.filter((row) => row.userId !== reset.userId);
+      db.sessions = db.sessions.filter((s) => s.userId !== reset.userId);
     });
     return res.json({ ok: true, message: 'Contraseña actualizada. Ya puedes iniciar sesión.' });
   });
@@ -505,6 +543,9 @@ export function createApp({ dataDir, allowDevReset = false } = {}) {
       parsed = sanitizeProjectInput(req.body || {}, { partial: false });
     } catch (err) {
       return res.status(400).json({ error: err.message });
+    }
+    if (owned(store.get(), 'projects', req.auth.user.id).length >= 30) {
+      return res.status(429).json({ error: 'Llegaste al límite de 30 proyectos por cuenta.' });
     }
     const project = {
       id: `proj_${crypto.randomUUID()}`,
@@ -604,6 +645,12 @@ export function createApp({ dataDir, allowDevReset = false } = {}) {
         ok: true,
         message: 'Ese reto ya estaba completado. No se duplica XP.',
         user: publicUser(req.auth.user),
+      });
+    }
+    const userProjects = owned(db, 'projects', req.auth.user.id);
+    if (userProjects.length === 0) {
+      return res.status(400).json({
+        error: 'Debes contar con al menos un proyecto publicado en tu cuenta para acreditar retos.',
       });
     }
     store.mutate((state) => {
