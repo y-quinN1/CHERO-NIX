@@ -6,10 +6,19 @@ const API_BASE = String(import.meta.env.VITE_API_BASE_URL || '')
   .trim()
   .replace(/\/$/, '');
 
-// El sandbox local solo se permite si se habilita explícitamente para despliegues estáticos de demostración.
-const ALLOW_LOCAL_FALLBACK = import.meta.env.VITE_ENABLE_LOCAL_FALLBACK === 'true';
+// Fallback local en navegador habilitado por defecto para despliegues estáticos (ej. AWS Amplify sin Express).
+// Solo se desactiva si VITE_ENABLE_LOCAL_FALLBACK se fija explícitamente en "false".
+const ALLOW_LOCAL_FALLBACK = import.meta.env.VITE_ENABLE_LOCAL_FALLBACK !== 'false';
+
+// En producción estática sin VITE_API_BASE_URL no existe servidor Express en /api/*:
+// enruta directamente a localStorage sin esperar respuestas HTML ni exigir cookies HttpOnly.
+export const IS_STATIC_LOCAL_MODE = import.meta.env.PROD && !API_BASE && ALLOW_LOCAL_FALLBACK;
 
 export async function api(path, { method = 'GET', body } = {}) {
+  if (IS_STATIC_LOCAL_MODE) {
+    return handleLocalApiFallback(path, { method, body });
+  }
+
   const url = `${API_BASE}${path}`;
   let res;
 
@@ -34,7 +43,7 @@ export async function api(path, { method = 'GET', body } = {}) {
     if (ALLOW_LOCAL_FALLBACK) {
       return handleLocalApiFallback(path, { method, body });
     }
-    throw new Error('Respuesta inválida del servidor de cuentas (se esperaba JSON).');
+    throw new Error('El servidor de cuentas no está disponible en este momento.');
   }
 
   const data = await res.json().catch(() => null);

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthShell, { Field, inputClass } from '../components/AuthShell';
+import { IS_STATIC_LOCAL_MODE } from '../auth/api';
 import { useAuth } from '../auth/useAuth';
 
 export default function RegistroPage() {
@@ -59,9 +60,9 @@ export default function RegistroPage() {
         </p>
       }
     >
-      {import.meta.env.VITE_ENABLE_LOCAL_FALLBACK === 'true' ? (
+      {IS_STATIC_LOCAL_MODE ? (
         <div className="retro-inset p-2.5 text-xs text-[var(--text-main)]">
-          <strong>Modo demostración local:</strong> los datos de prueba se guardan solo en tu navegador.{' '}
+          <strong>Cuenta local de demostración:</strong> los datos se guardan en tu navegador.{' '}
           <strong className="text-[#D95B43]">No uses tu contraseña real.</strong>
         </div>
       ) : null}

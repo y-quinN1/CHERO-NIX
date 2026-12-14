@@ -246,11 +246,23 @@ function writeState(state) {
 }
 
 async function hashSandboxPassword(password) {
-  const bytes = new TextEncoder().encode(`cheronix-sandbox::${password}`);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+  const input = `cheronix-sandbox::${password}`;
+  if (globalThis.crypto?.subtle) {
+    const bytes = new TextEncoder().encode(input);
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  // Respaldo determinista si se prueba por HTTP sin contexto seguro (crypto.subtle)
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
 }
 
 function makeError(message, status = 400) {
@@ -414,7 +426,11 @@ export async function handleLocalApiFallback(path, { method = 'GET', body } = {}
     const rawUsername = decodeURIComponent(cleanPath.replace('/api/profiles/', '')).trim().toLowerCase();
     const targetUser = state.users.find((u) => u.username.toLowerCase() === rawUsername);
     if (!targetUser) throw makeError('Perfil no encontrado.', 404);
-    return buildDashboard(state, targetUser);
+    const dash = buildDashboard(state, targetUser);
+    return {
+      ...dash,
+      user: { ...dash.user, email: undefined },
+    };
   }
 
   // Protected endpoints below

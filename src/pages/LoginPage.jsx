@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AuthShell, { Field, inputClass } from '../components/AuthShell';
+import { IS_STATIC_LOCAL_MODE } from '../auth/api';
 import { useAuth } from '../auth/useAuth';
 
 export default function LoginPage() {
@@ -41,7 +42,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       await enterDemo();
-      navigate('/mi-perfil', { replace: true });
+      navigate('/', { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -52,7 +53,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="INICIO DE SESIÓN"
-      subtitle="Correo o usuario + contraseña. La sesión viaja en cookie HttpOnly."
+      subtitle="Accede con tu cuenta de desarrollador o prueba al instante con la cuenta demo."
       footer={
         <p className="text-center text-xs text-[var(--text-muted)] mt-4">
           ¿Sin ficha?{' '}
@@ -62,9 +63,9 @@ export default function LoginPage() {
         </p>
       }
     >
-      {import.meta.env.VITE_ENABLE_LOCAL_FALLBACK === 'true' ? (
+      {IS_STATIC_LOCAL_MODE ? (
         <div className="retro-inset p-2.5 text-xs text-[var(--text-main)]">
-          <strong>Modo demostración local:</strong> usa el botón verde <strong>ENTRAR EN MODO DEMO</strong> abajo o una clave ficticia (no uses contraseñas reales).
+          <strong>Sesión guardada en tu navegador:</strong> entra con <strong>ENTRAR EN MODO DEMO</strong> o crea una cuenta local de prueba (no uses tu contraseña real).
         </div>
       ) : null}
       <form onSubmit={onSubmit} className="space-y-3">

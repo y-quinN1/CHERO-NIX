@@ -12,7 +12,7 @@ export default function DemoPage() {
     let cancelled = false;
     enterDemo()
       .then(() => {
-        if (!cancelled) navigate('/mi-perfil', { replace: true });
+        if (!cancelled) navigate('/', { replace: true });
       })
       .catch((err) => {
         if (!cancelled) setError(err.message);
