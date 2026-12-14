@@ -43,7 +43,6 @@ export default function MiPerfilPage({
   postsGuardados,
   retosCompletados,
   notificaciones,
-  rankingDevs,
   onAbrirPerfil,
   onVotar,
   comentariosPorPost,
@@ -80,8 +79,6 @@ export default function MiPerfilPage({
   const [projStack, setProjStack] = useState('React, Node.js');
   const [projCategory, setProjCategory] = useState('Full Stack');
   const [projError, setProjError] = useState('');
-
-  const [tabProyectos, setTabProyectos] = useState('publicados');
 
   const refreshDashboard = useCallback(async () => {
     if (!sessionUser?.id) {
@@ -308,9 +305,12 @@ export default function MiPerfilPage({
     const items = [];
     if (scopedDashboard?.activity?.length) {
       scopedDashboard.activity.forEach((act) => {
+        const cleanText = String(act.text || '')
+          .replace(/DEVPULSE_90/gi, 'CHERO-NIX')
+          .replace(/Cuenta creada\.\s*Bienvenido al gabinete CHERO-NIX\.?/gi, 'Cuenta creada en CHERO-NIX.');
         items.push({
           id: act.id,
-          text: act.text,
+          text: cleanText,
           meta: act.at ? new Date(act.at).toLocaleDateString('es-MX') : 'Cuenta',
           xp: null,
         });
@@ -724,33 +724,21 @@ export default function MiPerfilPage({
             headerBg="#313E5E"
             rightSlot={
               <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-pixel text-[9px] px-2 py-1 bg-[#E6A13C] text-[#2B2638] border border-[#2B2638]">
+                  {totalAportes} PUBLICADOS
+                </span>
                 <button
                   type="button"
-                  onClick={() => setTabProyectos('publicados')}
-                  className={`retro-btn-sm px-2.5 py-1 font-pixel text-[9px] cursor-pointer ${
-                    tabProyectos === 'publicados'
-                      ? 'bg-[#E6A13C] text-[#2B2638]'
-                      : 'bg-[#FBF8F1] text-[#2B2638]'
-                  }`}
+                  onClick={() => onNavegar('guardados')}
+                  className="retro-btn-sm px-2.5 py-1 bg-[#FBF8F1] text-[#2B2638] font-pixel text-[9px] inline-flex items-center gap-1 cursor-pointer"
                 >
-                  PUBLICADOS ({totalAportes})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTabProyectos('guardados')}
-                  className={`retro-btn-sm px-2.5 py-1 font-pixel text-[9px] cursor-pointer ${
-                    tabProyectos === 'guardados'
-                      ? 'bg-[#2E8B75] text-[#FBF8F1]'
-                      : 'bg-[#FBF8F1] text-[#2B2638]'
-                  }`}
-                >
-                  GUARDADOS ({postsGuardados.length})
+                  <Bookmark className="w-3 h-3 text-[#2E8B75]" />
+                  VER GUARDADOS ({postsGuardados.length})
                 </button>
               </div>
             }
           >
-            {tabProyectos === 'publicados' ? (
-              <div className="space-y-4">
+            <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs text-[var(--text-muted)]">
                     Proyectos publicados en tu portafolio y aportes compartidos en el muro.
@@ -912,47 +900,6 @@ export default function MiPerfilPage({
                   </div>
                 )}
               </div>
-            ) : postsGuardados.length === 0 ? (
-              <div className="retro-inset py-8 px-4 text-center space-y-2.5">
-                <Bookmark className="w-7 h-7 text-[#E6A13C] mx-auto" />
-                <p className="font-pixel text-xs">NO TIENES PROYECTOS GUARDADOS</p>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Guarda proyectos desde el Muro o la Vitrina de Proyectos para consultarlos aquí.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => onNavegar('proyectos')}
-                  className="retro-btn-sm bg-[#2E8B75] text-[#FBF8F1] px-3 py-1.5 font-pixel text-[9px] cursor-pointer"
-                >
-                  EXPLORAR PROYECTOS
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {postsGuardados.map((post, idx) => {
-                  const devInfo = rankingDevs.find((d) => d.autor === post.autor) || {
-                    xp: post.prestigio || 0,
-                  };
-                  return (
-                    <SocialPostCard
-                      key={post.id}
-                      post={post}
-                      devXp={devInfo.xp}
-                      index={idx}
-                      miUsuarioNombre={perfil.handle}
-                      onAbrirPerfil={onAbrirPerfil}
-                      onVotar={onVotar}
-                      comentarios={comentariosPorPost[post.id] || []}
-                      onAddComentario={onAddComentario}
-                      guardado={guardados.includes(post.id)}
-                      onToggleGuardar={onToggleGuardar}
-                      onCompartir={onCompartir}
-                      onEliminar={onEliminar}
-                    />
-                  );
-                })}
-              </div>
-            )}
           </RetroWindow>
 
           {/* RETOS DE CUENTA (cuando el usuario autenticado / demo tiene retos en su cuenta) */}

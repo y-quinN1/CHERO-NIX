@@ -9,6 +9,7 @@ import {
   Users,
   Trophy,
   Flame,
+  Bookmark,
   Bell,
   Check,
   LogIn,
@@ -26,6 +27,7 @@ const NAV_PAGES = [
   { id: 'comunidad', label: 'Comunidad', icon: Users },
   { id: 'clasificacion', label: 'Salón de la Fama', icon: Trophy },
   { id: 'retos', label: 'Retos', icon: Flame },
+  { id: 'guardados', label: 'Guardados', icon: Bookmark },
 ];
 
 const TopBars = React.memo(function TopBars({

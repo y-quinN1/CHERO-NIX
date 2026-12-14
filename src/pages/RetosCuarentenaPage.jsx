@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Flame,
   AlertTriangle,
@@ -7,6 +7,9 @@ import {
   ArrowRight,
   ShieldCheck,
   PlusSquare,
+  Search,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import RetroWindow from '../components/RetroWindow';
 import SocialPostCard from '../components/SocialPostCard';
@@ -166,6 +169,9 @@ export function RetosPage({ evaluacionRetos = [], onNavegar, onIrAMuro }) {
   );
 }
 
+const ITEMS_PER_PAGE = 6;
+const EMPTY_COMMENTS = [];
+
 export function ListaFiltradaPage({
   modo,
   posts,
@@ -182,11 +188,39 @@ export function ListaFiltradaPage({
   onIrAMuro,
 }) {
   const esCuarentena = modo === 'cuarentena';
+  const [filtroTexto, setFiltroTexto] = useState('');
+  const [filtroRol, setFiltroRol] = useState('Todos');
+  const [pagina, setPagina] = useState(1);
+
+  const categorias = useMemo(() => {
+    const set = new Set(['Todos']);
+    posts.forEach((p) => {
+      if (p.rol) set.add(p.rol);
+    });
+    return Array.from(set);
+  }, [posts]);
+
+  const filtrados = useMemo(() => {
+    const q = filtroTexto.trim().toLowerCase();
+    return posts.filter((p) => {
+      if (filtroRol !== 'Todos' && p.rol !== filtroRol) return false;
+      if (q) {
+        const hay = `${p.titulo || ''} ${p.autor || ''} ${p.stack || ''} ${p.descripcion || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [posts, filtroTexto, filtroRol]);
+
+  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / ITEMS_PER_PAGE));
+  const paginaSegura = Math.min(pagina, totalPaginas);
+  const inicio = (paginaSegura - 1) * ITEMS_PER_PAGE;
+  const visibles = filtrados.slice(inicio, inicio + ITEMS_PER_PAGE);
 
   return (
     <div className="space-y-5">
       <RetroWindow
-        title={esCuarentena ? 'ZONA DE CUARENTENA TÉCNICA' : 'PUBLICACIONES GUARDADAS'}
+        title={esCuarentena ? 'ZONA DE CUARENTENA TÉCNICA' : 'COLECCIÓN DE GUARDADOS'}
         headerBg={esCuarentena ? '#D95B43' : '#313E5E'}
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -200,21 +234,59 @@ export function ListaFiltradaPage({
               <span>
                 {esCuarentena
                   ? 'PROYECTOS EN REVISIÓN Y MEJORA'
-                  : 'TU COLECCIÓN DE CARTUCHOS GUARDADOS'}
+                  : 'BIBLIOTECA DE PUBLICACIONES GUARDADAS'}
               </span>
             </h1>
             <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
               {esCuarentena
                 ? 'Publicaciones con menos de 60 XP o con fallos reportados. Puedes comentar sugerencias o votar positivamente si ya fueron corregidas.'
-                : 'Proyectos y logros que marcaste para consultar más tarde.'}
+                : 'Sección dedicada y paginada para organizar, buscar y revisar los proyectos que marcaste.'}
             </p>
           </div>
           <div className="retro-inset px-4 py-2 text-center shrink-0">
             <span className="font-pixel text-[9px] text-[var(--text-muted)] block">TOTAL</span>
-            <span className="font-pixel text-lg">{posts.length}</span>
+            <span className="font-pixel text-lg text-[#2E8B75]">{posts.length}</span>
           </div>
         </div>
       </RetroWindow>
+
+      {posts.length > 0 && (
+        <div className="retro-window p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="relative flex items-center bg-[var(--bg-inset)] border-2 border-[var(--border-ink)] flex-1 max-w-md">
+            <Search className="w-4 h-4 ml-2.5 text-[var(--text-muted)] shrink-0" />
+            <input
+              type="text"
+              value={filtroTexto}
+              onChange={(e) => {
+                setFiltroTexto(e.target.value);
+                setPagina(1);
+              }}
+              placeholder="Filtrar por título, stack o autor..."
+              className="w-full bg-transparent px-2.5 py-1.5 text-xs sm:text-sm text-[var(--text-main)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {categorias.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => {
+                  setFiltroRol(cat);
+                  setPagina(1);
+                }}
+                className={`retro-btn-sm px-2.5 py-1 font-pixel text-[9px] cursor-pointer ${
+                  filtroRol === cat
+                    ? 'bg-[#2E8B75] text-[#FBF8F1]'
+                    : 'bg-[var(--bg-inset)] text-[var(--text-main)]'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {posts.length === 0 ? (
         <RetroWindow
@@ -241,30 +313,82 @@ export function ListaFiltradaPage({
             </button>
           </div>
         </RetroWindow>
+      ) : visibles.length === 0 ? (
+        <RetroWindow title="SIN RESULTADOS" headerBg="#313E5E">
+          <div className="py-8 text-center space-y-2">
+            <p className="font-pixel text-xs">NINGÚN GUARDADO COINCIDE CON ESE FILTRO</p>
+            <button
+              type="button"
+              onClick={() => {
+                setFiltroTexto('');
+                setFiltroRol('Todos');
+                setPagina(1);
+              }}
+              className="retro-btn-sm bg-[#E6A13C] text-[#2B2638] px-3 py-1.5 font-pixel text-[9px] cursor-pointer"
+            >
+              LIMPIAR FILTROS
+            </button>
+          </div>
+        </RetroWindow>
       ) : (
         <div className="space-y-5">
-          {posts.map((post, idx) => {
-            const devInfo = rankingDevs.find((d) => d.autor === post.autor) || {
-              xp: post.prestigio || 0,
-            };
-            return (
-              <SocialPostCard
-                key={post.id}
-                post={post}
-                devXp={devInfo.xp}
-                index={idx}
-                miUsuarioNombre={miUsuarioNombre}
-                onAbrirPerfil={onAbrirPerfil}
-                onVotar={onVotar}
-                comentarios={comentariosPorPost[post.id] || []}
-                onAddComentario={onAddComentario}
-                guardado={guardados.includes(post.id)}
-                onToggleGuardar={onToggleGuardar}
-                onCompartir={onCompartir}
-                onEliminar={onEliminar}
-              />
-            );
-          })}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            {visibles.map((post, idx) => {
+              const devInfo = rankingDevs.find((d) => d.autor === post.autor) || {
+                xp: post.prestigio || 0,
+              };
+              return (
+                <SocialPostCard
+                  key={post.id}
+                  post={post}
+                  devXp={devInfo.xp}
+                  index={inicio + idx}
+                  miUsuarioNombre={miUsuarioNombre}
+                  onAbrirPerfil={onAbrirPerfil}
+                  onVotar={onVotar}
+                  comentarios={comentariosPorPost[post.id] || EMPTY_COMMENTS}
+                  onAddComentario={onAddComentario}
+                  guardado={guardados.includes(post.id)}
+                  onToggleGuardar={onToggleGuardar}
+                  onCompartir={onCompartir}
+                  onEliminar={onEliminar}
+                  compact
+                />
+              );
+            })}
+          </div>
+
+          {totalPaginas > 1 && (
+            <div className="retro-window p-3 flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={paginaSegura <= 1}
+                onClick={() => {
+                  setPagina((p) => Math.max(1, p - 1));
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="retro-btn-sm bg-[var(--bg-inset)] text-[var(--text-main)] px-3 py-1.5 font-pixel text-[9px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                ANTERIOR
+              </button>
+              <span className="font-pixel text-[10px] text-[var(--text-muted)]">
+                PÁGINA {paginaSegura} DE {totalPaginas} ({filtrados.length} RESULTADOS)
+              </span>
+              <button
+                type="button"
+                disabled={paginaSegura >= totalPaginas}
+                onClick={() => {
+                  setPagina((p) => Math.min(totalPaginas, p + 1));
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="retro-btn-sm bg-[#E6A13C] text-[#2B2638] px-3 py-1.5 font-pixel text-[9px] inline-flex items-center gap-1 cursor-pointer disabled:opacity-45"
+              >
+                SIGUIENTE
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

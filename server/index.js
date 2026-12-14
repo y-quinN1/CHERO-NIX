@@ -332,7 +332,7 @@ export function createApp({ dataDir, allowDevReset = false } = {}) {
             id: `act_${crypto.randomUUID()}`,
             userId: user.id,
             accountType: 'real',
-            text: 'Cuenta creada. Bienvenido al gabinete CHERO-NIX.',
+            text: 'Cuenta creada en CHERO-NIX.',
             at: user.createdAt,
             fictional: false,
           });

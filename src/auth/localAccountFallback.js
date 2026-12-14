@@ -321,7 +321,7 @@ export async function handleLocalApiFallback(path, { method = 'GET', body } = {}
     state.activity.unshift({
       id: `act_${Date.now()}`,
       userId: newUser.id,
-      text: 'Cuenta creada. Bienvenido al gabinete CHERO-NIX.',
+      text: 'Cuenta creada en CHERO-NIX.',
       at: new Date().toISOString(),
     });
     state.activeUserId = newUser.id;
