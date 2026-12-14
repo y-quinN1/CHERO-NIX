@@ -15,7 +15,7 @@ import EditarPerfilPage from './pages/EditarPerfilPage';
 import ProtectedRoute from './components/ProtectedRoute';
 import { useAuth } from './auth/useAuth';
 import { INITIAL_POLL, INITIAL_DEBATES, evaluarRetosUsuario } from './utils/levels';
-import { mergeCommunityPosts, normalizeCommunityPost } from './utils/communitySeeds';
+import { mergeCommunityPosts, normalizeCommunityPost, postKey } from './utils/communitySeeds';
 import { sanitizeSafeUrl } from './utils/url';
 import {
   CosmeticsContext,
@@ -82,7 +82,11 @@ export default function ArcadeApp() {
   const route = useMemo(() => parsePathname(location.pathname), [location.pathname]);
 
   const [posts, setPosts] = useState(() =>
-    mergeCommunityPosts([], readStorage('cheronix_seed_votes', {}))
+    mergeCommunityPosts(
+      [],
+      readStorage('cheronix_seed_votes', {}),
+      readStorage('cheronix_deleted_posts', {})
+    )
   );
   const [cargando, setCargando] = useState(true);
   const [errorRed, setErrorRed] = useState(false);
@@ -148,7 +152,13 @@ export default function ArcadeApp() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (Array.isArray(data)) {
-        setPosts(mergeCommunityPosts(data, readStorage('cheronix_seed_votes', {})));
+        setPosts(
+          mergeCommunityPosts(
+            data,
+            readStorage('cheronix_seed_votes', {}),
+            readStorage('cheronix_deleted_posts', {})
+          )
+        );
         setErrorRed(false);
       }
     } catch (err) {
@@ -167,7 +177,13 @@ export default function ArcadeApp() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (activo && Array.isArray(data)) {
-          setPosts(mergeCommunityPosts(data, readStorage('cheronix_seed_votes', {})));
+          setPosts(
+            mergeCommunityPosts(
+              data,
+              readStorage('cheronix_seed_votes', {}),
+              readStorage('cheronix_deleted_posts', {})
+            )
+          );
           setErrorRed(false);
         }
       } catch (err) {
@@ -388,7 +404,7 @@ export default function ArcadeApp() {
         console.error('Error votando:', err);
       }
     },
-    [showToast, sessionUser?.username, aliasUsuario]
+    [showToast, sessionUser, aliasUsuario]
   );
 
   const handleAddComentario = useCallback(
@@ -439,6 +455,40 @@ export default function ArcadeApp() {
       showToast(`ENLACE DE "${post.titulo}" COPIADO`, '#2E8B75');
     },
     [showToast]
+  );
+
+  const handleEliminarPost = useCallback(
+    async (post) => {
+      if (!post) return;
+      const key = postKey(post);
+      const deleted = readStorage('cheronix_deleted_posts', {});
+      const nextDeleted = {
+        ...deleted,
+        ...(post.id ? { [post.id]: true } : {}),
+        ...(key ? { [key]: true } : {}),
+      };
+      writeStorage('cheronix_deleted_posts', nextDeleted);
+      setPosts((prev) => prev.filter((p) => p.id !== post.id && postKey(p) !== key));
+      showToast('PUBLICACIÓN ELIMINADA DEL MURO', '#D95B43');
+
+      if (post.id && !String(post.id).startsWith('seed-') && !post.esEjemplo) {
+        try {
+          await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              accion: 'eliminar',
+              id: post.id,
+              autor: sessionUser?.username || aliasUsuario || post.autor,
+            }),
+            signal: AbortSignal.timeout(10000),
+          });
+        } catch {
+          // Ya quedó eliminada localmente para que no reaparezca al recargar
+        }
+      }
+    },
+    [showToast, sessionUser, aliasUsuario]
   );
 
   const handleToggleSeguir = (autor) => {
@@ -816,6 +866,7 @@ export default function ArcadeApp() {
               guardados={guardados}
               onToggleGuardar={handleToggleGuardar}
               onCompartir={handleCompartir}
+              onEliminar={handleEliminarPost}
               seguidos={seguidos}
               onToggleSeguir={handleToggleSeguir}
               poll={poll}
@@ -842,6 +893,7 @@ export default function ArcadeApp() {
               guardados={guardados}
               onToggleGuardar={handleToggleGuardar}
               onCompartir={handleCompartir}
+              onEliminar={handleEliminarPost}
               onIrAMuro={handleIrAMuro}
             />
           )}
@@ -899,6 +951,7 @@ export default function ArcadeApp() {
               guardados={guardados}
               onToggleGuardar={handleToggleGuardar}
               onCompartir={handleCompartir}
+              onEliminar={handleEliminarPost}
               onNavegar={navegar}
               onShowToast={showToast}
               onAddNotificacion={agregarNotificacion}
@@ -918,6 +971,7 @@ export default function ArcadeApp() {
               guardados={guardados}
               onToggleGuardar={handleToggleGuardar}
               onCompartir={handleCompartir}
+              onEliminar={handleEliminarPost}
               onIrAMuro={() => navegar('muro')}
             />
           )}
@@ -952,6 +1006,7 @@ export default function ArcadeApp() {
                 guardados={guardados}
                 onToggleGuardar={handleToggleGuardar}
                 onCompartir={handleCompartir}
+                onEliminar={handleEliminarPost}
                 onEnviarMensajeLaboral={handleEnviarMensajeLaboral}
               />
             ))}

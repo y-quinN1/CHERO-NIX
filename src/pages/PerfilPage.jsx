@@ -26,6 +26,7 @@ export default function PerfilPage({
   guardados,
   onToggleGuardar,
   onCompartir,
+  onEliminar,
   onEnviarMensajeLaboral,
 }) {
   const [tab, setTab] = useState('publicaciones');
@@ -248,6 +249,7 @@ export default function PerfilPage({
                 guardado={guardados.includes(post.id)}
                 onToggleGuardar={onToggleGuardar}
                 onCompartir={onCompartir}
+                onEliminar={onEliminar}
               />
             ))}
           </div>

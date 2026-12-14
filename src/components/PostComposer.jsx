@@ -39,8 +39,8 @@ const PostComposer = React.memo(function PostComposer({
     rol: defaultRol || 'Proyecto',
     disponible: defaultDisponible ?? true,
     titulo: '',
-    stack: 'TypeScript, React, Node.js, Docker',
-    url_descarga: 'https://github.com',
+    stack: '',
+    url_descarga: '',
     descripcion: '',
   }));
 
@@ -170,7 +170,7 @@ const PostComposer = React.memo(function PostComposer({
                     <input
                       value={form.url_descarga}
                       onChange={(e) => setForm((prev) => ({ ...prev, url_descarga: e.target.value }))}
-                      placeholder="https://github.com/..."
+                      placeholder="https://github.com/tu-usuario/tu-repositorio"
                       className={INPUT_RETRO}
                     />
                   </div>

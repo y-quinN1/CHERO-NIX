@@ -51,6 +51,7 @@ export default function MiPerfilPage({
   guardados,
   onToggleGuardar,
   onCompartir,
+  onEliminar,
   onNavegar,
   onShowToast,
   onAddNotificacion,
@@ -903,6 +904,7 @@ export default function MiPerfilPage({
                             guardado={guardados.includes(post.id)}
                             onToggleGuardar={onToggleGuardar}
                             onCompartir={onCompartir}
+                            onEliminar={onEliminar}
                           />
                         ))}
                       </div>
@@ -945,6 +947,7 @@ export default function MiPerfilPage({
                       guardado={guardados.includes(post.id)}
                       onToggleGuardar={onToggleGuardar}
                       onCompartir={onCompartir}
+                      onEliminar={onEliminar}
                     />
                   );
                 })}

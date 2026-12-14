@@ -1,40 +1,48 @@
+import { auditarPublicacionTecnica, isMeaningfulProjectUrl } from './technicalAudit';
+
 export const COMMUNITY_SEED_POSTS = [
   {
     id: 'seed-valeria-zerotrust',
     autor: 'Valeria_SecOps',
-    rol: 'SecOps',
+    rol: 'Ciberseguridad',
     disponible: true,
-    prestigio: 420,
-    titulo: 'ZeroTrust-Scanner CLI',
+    prestigio: 185,
+    titulo: 'ZeroTrust-Scanner CLI para IAM',
     stack: 'Rust, AWS IAM, Docker, Linux',
-    url_descarga: 'https://github.com',
+    url_descarga: '',
+    esEjemplo: true,
+    snippet:
+      '$ zerotrust-scan --profile prod --output sarif\n[OK] 14 roles auditados · 0 políticas con Action:"*" expuestas',
     descripcion:
-      'Escáner ultrarrápido de auditoría de permisos IAM y puertos expuestos para entornos multi-cuenta en AWS. Exporta reportes SARIF listos para pipelines CI/CD.',
+      'Escáner CLI de permisos IAM y políticas con comodines peligrosos para cuentas AWS. Exporta reportes SARIF integrables en flujos de integración continua.',
     auditoria: {
-      score: 96,
+      score: 91,
       insignia: 'SecOps Ninja',
       estado: 'LISTA BLANCA',
       diagnostico:
-        'Arquitectura sólida de seguridad ofensiva y defensiva con alto impacto en entornos cloud.',
+        'Detectado: vocabulario técnico sólido (aws, iam, docker, cli) y caso de uso claro en automatización preventiva. Para subir puntaje: enlazar repositorio público específico.',
     },
   },
   {
     id: 'seed-mateo-kubecost',
     autor: 'Mateo_CloudArch',
-    rol: 'DevOps',
+    rol: 'Operaciones y Nube',
     disponible: true,
-    prestigio: 310,
-    titulo: 'KubeCost-Optimizer Operator',
+    prestigio: 145,
+    titulo: 'Hibernador de Entornos Dev en Kubernetes',
     stack: 'Go, Kubernetes, Terraform, AWS',
-    url_descarga: 'https://github.com',
+    url_descarga: '',
+    esEjemplo: true,
+    snippet:
+      'schedule: "0 20 * * 1-5" # Escala réplicas dev a 0 fuera de horario\ntargetNamespaces: ["staging", "preview-*"]',
     descripcion:
-      'Controlador ligero que hiberna nodos inactivos en clústeres de desarrollo fuera de horario laboral, reduciendo hasta un 45% el consumo mensual.',
+      'Controlador ligero que apaga despliegues de pruebas fuera de horario laboral mediante anotaciones declarativas, reduciendo consumo innecesario en clústeres.',
     auditoria: {
-      score: 92,
+      score: 86,
       insignia: 'Cloud Architect',
       estado: 'LISTA BLANCA',
       diagnostico:
-        'Implementación eficiente de FinOps con automatización limpia sobre Kubernetes.',
+        'Detectado: buen contexto arquitectónico, stack coherente (kubernetes, terraform, aws) y enfoque en eficiencia operativa.',
     },
   },
   {
@@ -42,94 +50,21 @@ export const COMMUNITY_SEED_POSTS = [
     autor: 'Camila_FullStack',
     rol: 'Proyecto',
     disponible: false,
-    prestigio: 215,
-    titulo: 'PixelSQL Query Inspector',
+    prestigio: 115,
+    titulo: 'Visualizador EXPLAIN ANALYZE para PostgreSQL',
     stack: 'React, TypeScript, PostgreSQL, Vite',
-    url_descarga: 'https://github.com',
+    url_descarga: '',
+    esEjemplo: true,
+    snippet:
+      'SELECT * FROM orders WHERE status = $1; -- Seq Scan detectado (sugerencia: CREATE INDEX idx_orders_status)',
     descripcion:
-      'Inspector visual para analizar planes de ejecución EXPLAIN ANALYZE en PostgreSQL y detectar cuellos de botella en consultas complejas.',
+      'Herramienta web para pegar planes de ejecución JSON de PostgreSQL y resaltar nodos con lecturas secuenciales costosas o filtros lentos.',
     auditoria: {
-      score: 89,
-      insignia: 'Ship Fast',
+      score: 83,
+      insignia: 'Constructor Verificado',
       estado: 'LISTA BLANCA',
       diagnostico:
-        'Excelente experiencia de desarrollador y utilidad directa para optimización de bases de datos.',
-    },
-  },
-  {
-    id: 'seed-elena-cssgrid',
-    autor: 'Elena_React',
-    rol: 'Logro',
-    disponible: false,
-    prestigio: 110,
-    titulo: 'CSS Grid Retro Builder',
-    stack: 'React, Tailwind CSS, Vite',
-    url_descarga: 'https://github.com',
-    descripcion:
-      'Generador visual de layouts con bordes sólidos y exportación directa a clases de Tailwind para prototipado rápido.',
-    auditoria: {
-      score: 84,
-      insignia: 'UI Crafter',
-      estado: 'LISTA BLANCA',
-      diagnostico:
-        'Herramienta visual intuitiva con buena estructura de componentes en React.',
-    },
-  },
-  {
-    id: 'seed-sofia-dotfiles',
-    autor: 'Sofia_Linux',
-    rol: 'DevOps',
-    disponible: true,
-    prestigio: 95,
-    titulo: 'Dotfiles-Ubuntu-Setup',
-    stack: 'Bash, Linux, Docker, Git',
-    url_descarga: 'https://github.com',
-    descripcion:
-      'Script automatizado para configurar un entorno de desarrollo limpio en Ubuntu con aliases, Docker y herramientas CLI esenciales en un comando.',
-    auditoria: {
-      score: 82,
-      insignia: 'Shell Starter',
-      estado: 'LISTA BLANCA',
-      diagnostico:
-        'Automatización práctica y reproducible para estaciones de trabajo Linux.',
-    },
-  },
-  {
-    id: 'seed-lucas-passentropy',
-    autor: 'Lucas_Cyber',
-    rol: 'SecOps',
-    disponible: true,
-    prestigio: 72,
-    titulo: 'PassEntropy Checker',
-    stack: 'Python, Cryptography, CLI',
-    url_descarga: 'https://github.com',
-    descripcion:
-      'Analizador de entropía de contraseñas y detector básico de patrones predecibles para validar políticas de seguridad en formularios.',
-    auditoria: {
-      score: 79,
-      insignia: 'Sec Rookie',
-      estado: 'LISTA BLANCA',
-      diagnostico:
-        'Buena implementación de validación criptográfica básica con enfoque preventivo.',
-    },
-  },
-  {
-    id: 'seed-diego-taskarcade',
-    autor: 'Diego_JS',
-    rol: 'Proyecto',
-    disponible: true,
-    prestigio: 65,
-    titulo: 'TaskArcade CLI',
-    stack: 'Node.js, JavaScript, JSON',
-    url_descarga: 'https://github.com',
-    descripcion:
-      'Gestor de tareas por consola con barras de progreso retro y recordatorios diarios guardado en archivos locales.',
-    auditoria: {
-      score: 76,
-      insignia: 'First Commit',
-      estado: 'LISTA BLANCA',
-      diagnostico:
-        'Código limpio y funcional ideal para automatización personal en terminal.',
+        'Detectado: problema concreto de bases de datos (postgresql, react, typescript) y utilidad práctica directa.',
     },
   },
   {
@@ -137,18 +72,18 @@ export const COMMUNITY_SEED_POSTS = [
     autor: 'Andres_Py',
     rol: 'Proyecto',
     disponible: true,
-    prestigio: 55,
-    titulo: 'LogParser Express',
-    stack: 'Python, Regex, CSV',
-    url_descarga: 'https://github.com',
-    descripcion:
-      'Script ligero para filtrar errores HTTP 404 y 500 desde logs de servidores Nginx y exportarlos a reportes CSV.',
+    prestigio: 42,
+    titulo: 'Script básico para filtrar logs',
+    stack: 'Python',
+    url_descarga: '',
+    esEjemplo: true,
+    descripcion: 'Script inicial en Python para buscar líneas con código 500 en un archivo de texto local.',
     auditoria: {
-      score: 68,
-      insignia: 'Bug Catcher',
-      estado: 'EN OBSERVACIÓN',
+      score: 48,
+      insignia: 'Borrador Técnico',
+      estado: 'CUARENTENA',
       diagnostico:
-        'Funcional para archivos pequeños; se recomienda optimizar lectura por streams para logs pesados.',
+        'Para subir puntaje: ampliar detalles de arquitectura o manejo de archivos grandes por streams y añadir enlace público al repositorio.',
     },
   },
 ];
@@ -168,6 +103,12 @@ function toSafeString(val, fallback = '', maxLen = 2000) {
   return fallback;
 }
 
+export function postKey(post) {
+  const autor = toSafeString(post?.autor, '', 60).toLowerCase();
+  const titulo = toSafeString(post?.titulo, '', 160).toLowerCase();
+  return `${autor}::${titulo}`;
+}
+
 export function normalizeCommunityPost(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const titulo = toSafeString(raw.titulo, '', 160);
@@ -175,53 +116,76 @@ export function normalizeCommunityPost(raw) {
   const descripcion = toSafeString(raw.descripcion ?? raw.codigo, '', 2400);
   if (!titulo && !descripcion) return null;
 
-  const prestigioNum = Number(raw.prestigio);
-  const prestigio = Number.isFinite(prestigioNum) ? Math.max(-500, Math.min(100000, prestigioNum)) : 0;
+  const id =
+    toSafeString(raw.id, '', 120) ||
+    `post-${autor.toLowerCase()}-${titulo.toLowerCase().slice(0, 32)}`;
+  const rol = toSafeString(raw.rol, 'Proyecto', 60) || 'Proyecto';
+  const stack = toSafeString(raw.stack, '', 240);
+  const rawUrl = toSafeString(raw.url_descarga, '', 500);
+  const url_descarga = isMeaningfulProjectUrl(rawUrl) ? rawUrl : '';
 
-  let auditoria;
-  if (raw.auditoria && typeof raw.auditoria === 'object' && !Array.isArray(raw.auditoria)) {
+  const esSeed = Boolean(raw.esEjemplo) || id.startsWith('seed-');
+  const evaluacionLocal = auditarPublicacionTecnica({
+    titulo: titulo || 'Proyecto',
+    descripcion,
+    stack,
+    url_descarga: rawUrl,
+    rol,
+  });
+
+  let auditoria = evaluacionLocal;
+  if (esSeed && raw.auditoria && typeof raw.auditoria === 'object' && !Array.isArray(raw.auditoria)) {
     const rawScore = Number(raw.auditoria.score);
     auditoria = {
-      score: Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : 75,
-      insignia: toSafeString(raw.auditoria.insignia, 'Constructor Verificado', 60) || 'Constructor Verificado',
-      estado: toSafeString(raw.auditoria.estado, prestigio >= 60 ? 'LISTA BLANCA' : 'CUARENTENA', 40),
-      diagnostico: toSafeString(
-        raw.auditoria.diagnostico,
-        'Análisis técnico completado sobre descripción, stack y repositorio.',
-        500
-      ),
+      score: Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : evaluacionLocal.score,
+      insignia: toSafeString(raw.auditoria.insignia, evaluacionLocal.insignia, 60) || evaluacionLocal.insignia,
+      estado: toSafeString(raw.auditoria.estado, evaluacionLocal.estado, 40),
+      diagnostico: toSafeString(raw.auditoria.diagnostico, evaluacionLocal.diagnostico, 500),
     };
   }
 
+  const prestigioNum = Number(raw.prestigio);
+  let prestigio = Number.isFinite(prestigioNum)
+    ? Math.max(-500, Math.min(100000, prestigioNum))
+    : evaluacionLocal.prestigioInicial;
+
+  // Si una publicación real tiene calidad baja (<60 en análisis de contenido), no debe inflarse a Lista Blanca
+  if (!esSeed && evaluacionLocal.score < 60 && prestigio >= 60) {
+    prestigio = evaluacionLocal.prestigioInicial;
+  }
+
+  const snippet = toSafeString(raw.snippet, '', 800);
+
   return {
-    id: toSafeString(raw.id, '', 120) || `post-${autor.toLowerCase()}-${titulo.toLowerCase().slice(0, 32)}`,
+    id,
     autor,
-    rol: toSafeString(raw.rol, 'Proyecto', 60) || 'Proyecto',
+    rol,
     disponible: raw.disponible === undefined ? true : Boolean(raw.disponible),
     prestigio,
     titulo: titulo || 'Proyecto Técnico',
-    stack: toSafeString(raw.stack, 'Software, Código Abierto', 240) || 'Software, Código Abierto',
-    url_descarga: toSafeString(raw.url_descarga, '', 500),
+    stack: stack || 'Software',
+    url_descarga,
     descripcion,
-    ...(auditoria ? { auditoria } : {}),
+    esEjemplo: esSeed,
+    ...(snippet ? { snippet } : {}),
+    auditoria,
   };
 }
 
-function postKey(post) {
-  const autor = toSafeString(post?.autor, '', 60).toLowerCase();
-  const titulo = toSafeString(post?.titulo, '', 160).toLowerCase();
-  return `${autor}::${titulo}`;
-}
-
-export function mergeCommunityPosts(apiPosts = [], seedVotes = {}) {
+export function mergeCommunityPosts(apiPosts = [], seedVotes = {}, deletedMap = {}) {
   const seenIds = new Set();
   const seenKeys = new Set();
   const merged = [];
 
+  const isDeleted = (post) => {
+    if (!deletedMap || typeof deletedMap !== 'object') return false;
+    return Boolean((post.id && deletedMap[post.id]) || deletedMap[postKey(post)]);
+  };
+
   if (Array.isArray(apiPosts)) {
     for (const rawPost of apiPosts) {
       const post = normalizeCommunityPost(rawPost);
-      if (!post) continue;
+      if (!post || isDeleted(post)) continue;
       const key = postKey(post);
       if ((post.id && seenIds.has(post.id)) || seenKeys.has(key)) continue;
       if (post.id) seenIds.add(post.id);
@@ -231,6 +195,7 @@ export function mergeCommunityPosts(apiPosts = [], seedVotes = {}) {
   }
 
   for (const seed of COMMUNITY_SEED_POSTS) {
+    if (isDeleted(seed)) continue;
     const key = postKey(seed);
     if (seenIds.has(seed.id) || seenKeys.has(key)) continue;
     seenIds.add(seed.id);

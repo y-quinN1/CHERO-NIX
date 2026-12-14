@@ -41,6 +41,7 @@ export default function MuroPage({
   guardados,
   onToggleGuardar,
   onCompartir,
+  onEliminar,
   seguidos,
   onToggleSeguir,
   poll,
@@ -261,6 +262,7 @@ export default function MuroPage({
                   guardado={guardados.includes(post.id)}
                   onToggleGuardar={onToggleGuardar}
                   onCompartir={onCompartir}
+                  onEliminar={onEliminar}
                 />
               );
             })}

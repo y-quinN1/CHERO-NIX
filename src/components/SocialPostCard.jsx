@@ -11,11 +11,14 @@ import {
   Send,
   Bookmark,
   Share2,
+  Trash2,
+  Terminal,
 } from 'lucide-react';
 import RetroWindow from './RetroWindow';
 import PixelAvatar from './PixelAvatar';
 import { calcularNivel } from '../utils/levels';
 import { sanitizeSafeUrl } from '../utils/url';
+import { isMeaningfulProjectUrl } from '../utils/technicalAudit';
 
 const REACTIONS = [
   {
@@ -64,17 +67,26 @@ const SocialPostCard = React.memo(function SocialPostCard({
   guardado = false,
   onToggleGuardar,
   onCompartir,
+  onEliminar,
   compact = false,
 }) {
   const [mostrarComentarios, setMostrarComentarios] = useState(!compact);
+  const [mostrarSnippet, setMostrarSnippet] = useState(false);
+  const [confirmarBorrado, setConfirmarBorrado] = useState(false);
   const [textoComentario, setTextoComentario] = useState('');
 
   const lvl = calcularNivel(devXp);
-  const esListaBlanca = (post.prestigio || 0) >= 60;
+  const scoreIa = Number(post.auditoria?.score ?? 75);
+  const esListaBlanca = (post.prestigio || 0) >= 60 && scoreIa >= 60;
   const badgeEstado = esListaBlanca
     ? 'LISTA BLANCA'
     : post.auditoria?.estado || 'CUARENTENA';
-  const safeUrl = sanitizeSafeUrl(post.url_descarga);
+  const rawSafeUrl = sanitizeSafeUrl(post.url_descarga);
+  const safeUrl = isMeaningfulProjectUrl(rawSafeUrl) ? rawSafeUrl : '';
+  const esMio =
+    String(post.autor || '').trim().toLowerCase() ===
+    String(miUsuarioNombre || '').trim().toLowerCase();
+  const puedeEliminar = Boolean(onEliminar) && (esMio || post.esEjemplo || String(post.id || '').startsWith('seed-'));
   const tags = (post.stack || 'Software, Código Abierto')
     .split(',')
     .map((t) => t.trim())
@@ -138,6 +150,11 @@ const SocialPostCard = React.memo(function SocialPostCard({
                     CONTRATABLE
                   </span>
                 )}
+                {post.esEjemplo && (
+                  <span className="font-pixel text-[8px] px-1.5 py-0.5 bg-[var(--bg-inset)] text-[var(--text-muted)] border border-[var(--border-ink)]">
+                    DEMO COMUNIDAD
+                  </span>
+                )}
               </div>
               <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 Categoría: <strong>{post.rol || 'Desarrollo'}</strong>
@@ -167,6 +184,36 @@ const SocialPostCard = React.memo(function SocialPostCard({
             >
               <Share2 className="w-3.5 h-3.5" />
             </button>
+            {puedeEliminar &&
+              (confirmarBorrado ? (
+                <div className="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => onEliminar(post)}
+                    className="retro-btn-sm bg-[#D95B43] text-[#FBF8F1] px-2 py-1.5 font-pixel text-[8px] cursor-pointer"
+                    title="Confirmar eliminación"
+                  >
+                    ¿BORRAR?
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmarBorrado(false)}
+                    className="retro-btn-sm bg-[var(--bg-inset)] text-[var(--text-muted)] px-1.5 py-1.5 font-pixel text-[8px] cursor-pointer"
+                    title="Cancelar"
+                  >
+                    NO
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmarBorrado(true)}
+                  title={esMio ? 'Eliminar mi publicación' : 'Ocultar publicación de ejemplo'}
+                  className="retro-btn-sm bg-[var(--bg-inset)] hover:bg-[#D95B43] hover:text-[#FBF8F1] text-[var(--text-main)] p-2 cursor-pointer transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              ))}
             <div className="retro-inset px-3 py-1 text-right">
               <span className="font-pixel text-[8px] text-[var(--text-muted)] block">
                 PRESTIGIO
@@ -184,22 +231,42 @@ const SocialPostCard = React.memo(function SocialPostCard({
             <h2 className="font-pixel text-sm sm:text-base leading-snug text-[var(--text-main)]">
               {post.titulo}
             </h2>
-            {safeUrl && (
+            {safeUrl ? (
               <a
                 href={safeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="retro-btn-sm bg-[#E6A13C] text-[#2B2638] px-3 py-1.5 font-pixel text-[10px] inline-flex items-center gap-1.5 shrink-0"
               >
-                <span>PROBAR O DESCARGAR</span>
+                <span>ABRIR REPO / DEMO</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
-            )}
+            ) : post.snippet ? (
+              <button
+                type="button"
+                onClick={() => setMostrarSnippet((prev) => !prev)}
+                className="retro-btn-sm bg-[#313E5E] text-[#FBF8F1] px-3 py-1.5 font-pixel text-[9px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                <Terminal className="w-3.5 h-3.5 text-[#E6A13C]" />
+                <span>{mostrarSnippet ? 'OCULTAR SNIPPET' : 'VER SNIPPET'}</span>
+              </button>
+            ) : null}
           </div>
 
           <p className="text-sm leading-relaxed whitespace-pre-line text-[var(--text-main)]">
             {post.descripcion || post.codigo}
           </p>
+
+          {mostrarSnippet && post.snippet && (
+            <div className="border-2 border-[var(--border-ink)] bg-[#1D1A29] text-[#FBF8F1] overflow-hidden">
+              <div className="px-2.5 py-1 bg-[#313E5E] border-b border-[var(--border-ink)] font-pixel text-[8px] text-[#E6A13C]">
+                VISTA RÁPIDA DE EJECUCIÓN
+              </div>
+              <pre className="p-2.5 overflow-x-auto font-mono-tech text-[11px] leading-snug m-0">
+                <code>{post.snippet}</code>
+              </pre>
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-1.5 pt-1">
             {tags.map((tag, i) => (

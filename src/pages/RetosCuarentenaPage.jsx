@@ -178,6 +178,7 @@ export function ListaFiltradaPage({
   guardados,
   onToggleGuardar,
   onCompartir,
+  onEliminar,
   onIrAMuro,
 }) {
   const esCuarentena = modo === 'cuarentena';
@@ -260,6 +261,7 @@ export function ListaFiltradaPage({
                 guardado={guardados.includes(post.id)}
                 onToggleGuardar={onToggleGuardar}
                 onCompartir={onCompartir}
+                onEliminar={onEliminar}
               />
             );
           })}

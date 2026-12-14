@@ -21,6 +21,7 @@ export default function ProyectosPage({
   guardados,
   onToggleGuardar,
   onCompartir,
+  onEliminar,
   onIrAMuro,
 }) {
   const [orden, setOrden] = useState('recientes');
@@ -151,6 +152,7 @@ export default function ProyectosPage({
                 guardado={guardados.includes(post.id)}
                 onToggleGuardar={onToggleGuardar}
                 onCompartir={onCompartir}
+                onEliminar={onEliminar}
                 compact
               />
             );
