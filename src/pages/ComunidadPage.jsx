@@ -24,6 +24,7 @@ export default function ComunidadPage({
   onToggleSeguir,
   onAbrirPerfil,
   debates,
+  misLikesDebates = {},
   onCrearDebate,
   onVotarDebate,
   onResponderDebate,
@@ -198,14 +199,29 @@ export default function ComunidadPage({
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => onVotarDebate(deb.id)}
-                        className="retro-btn-sm bg-[#2E8B75] text-[#FBF8F1] px-2.5 py-1.5 font-pixel text-[10px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
-                      >
-                        <ThumbsUp className="w-3.5 h-3.5" />
-                        <span>{deb.votos}</span>
-                      </button>
+                      {(() => {
+                        const yaDioLike = Boolean(misLikesDebates[deb.id]);
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => onVotarDebate(deb.id)}
+                            aria-pressed={yaDioLike}
+                            title={yaDioLike ? 'Quitar mi like' : 'Dar like a este debate'}
+                            className={`retro-btn-sm px-2.5 py-1.5 font-pixel text-[10px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                              yaDioLike
+                                ? 'bg-[#E6A13C] text-[#2B2638]'
+                                : 'bg-[#2E8B75] text-[#FBF8F1]'
+                            }`}
+                          >
+                            {yaDioLike ? (
+                              <Check className="w-3.5 h-3.5" />
+                            ) : (
+                              <ThumbsUp className="w-3.5 h-3.5" />
+                            )}
+                            <span>{deb.votos}</span>
+                          </button>
+                        );
+                      })()}
                     </div>
 
                     <p className="text-xs sm:text-sm text-[var(--text-main)] leading-relaxed">

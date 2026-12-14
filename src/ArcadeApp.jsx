@@ -116,6 +116,12 @@ export default function ArcadeApp() {
   const [debates, setDebates] = useState(() =>
     readStorage('cheronix_debates', INITIAL_DEBATES)
   );
+  const [debateLikesMap, setDebateLikesMap] = useState(() =>
+    readStorage('cheronix_debate_likes', {})
+  );
+  const [postVotesMap, setPostVotesMap] = useState(() =>
+    readStorage('cheronix_post_votes', {})
+  );
   const [notificaciones, setNotificaciones] = useState(() =>
     readStorage('cheronix_notifications', [
       {
@@ -338,7 +344,22 @@ export default function ArcadeApp() {
       if (now - (lastVoteAtRef.current[id] || 0) < 1200) {
         return;
       }
+      const userKey = (sessionUser?.username || aliasUsuario || 'Jugador_Dev')
+        .trim()
+        .toLowerCase();
+      const currentVotes = readStorage('cheronix_post_votes', {});
+      if (currentVotes[userKey]?.[id]) {
+        showToast('YA REGISTRASTE TU VOTO EN ESTA PUBLICACIÓN', '#E6A13C');
+        return;
+      }
       lastVoteAtRef.current[id] = now;
+      const nextVotes = {
+        ...currentVotes,
+        [userKey]: { ...(currentVotes[userKey] || {}), [id]: criterio },
+      };
+      writeStorage('cheronix_post_votes', nextVotes);
+      setPostVotesMap(nextVotes);
+
       setPosts((prev) =>
         prev.map((p) => (p.id === id ? { ...p, prestigio: (p.prestigio || 0) + delta } : p))
       );
@@ -367,7 +388,7 @@ export default function ArcadeApp() {
         console.error('Error votando:', err);
       }
     },
-    [showToast]
+    [showToast, sessionUser?.username, aliasUsuario]
   );
 
   const handleAddComentario = useCallback(
@@ -437,6 +458,7 @@ export default function ArcadeApp() {
   };
 
   const handleVotarPoll = (optionId) => {
+    if (pollVotoUsuario === optionId) return;
     setPoll((prev) => {
       const nextOpciones = prev.opciones.map((o) => {
         if (o.id === optionId && pollVotoUsuario !== optionId) {
@@ -467,6 +489,17 @@ export default function ArcadeApp() {
       hora: 'Justo ahora',
       respuestas: [],
     };
+    const userKey = (sessionUser?.username || aliasUsuario || autor || 'Jugador_Dev')
+      .trim()
+      .toLowerCase();
+    setDebateLikesMap((prevLikes) => {
+      const nextLikes = {
+        ...prevLikes,
+        [userKey]: { ...(prevLikes[userKey] || {}), [nuevo.id]: true },
+      };
+      writeStorage('cheronix_debate_likes', nextLikes);
+      return nextLikes;
+    });
     setDebates((prev) => {
       const next = [nuevo, ...prev];
       writeStorage('cheronix_debates', next);
@@ -476,11 +509,37 @@ export default function ArcadeApp() {
   };
 
   const handleVotarDebate = (debateId) => {
+    const userKey = (sessionUser?.username || aliasUsuario || 'Jugador_Dev')
+      .trim()
+      .toLowerCase();
+    const yaDioLike = Boolean(debateLikesMap[userKey]?.[debateId]);
+
+    setDebateLikesMap((prevLikes) => {
+      const userLikes = { ...(prevLikes[userKey] || {}) };
+      if (yaDioLike) {
+        delete userLikes[debateId];
+      } else {
+        userLikes[debateId] = true;
+      }
+      const nextLikes = { ...prevLikes, [userKey]: userLikes };
+      writeStorage('cheronix_debate_likes', nextLikes);
+      return nextLikes;
+    });
+
     setDebates((prev) => {
-      const next = prev.map((d) => (d.id === debateId ? { ...d, votos: d.votos + 1 } : d));
+      const next = prev.map((d) =>
+        d.id === debateId
+          ? { ...d, votos: Math.max(0, d.votos + (yaDioLike ? -1 : 1)) }
+          : d
+      );
       writeStorage('cheronix_debates', next);
       return next;
     });
+
+    showToast(
+      yaDioLike ? 'QUITASTE TU LIKE DEL DEBATE' : 'LIKE REGISTRADO (1 POR USUARIO)',
+      yaDioLike ? '#5C4B8A' : '#2E8B75'
+    );
   };
 
   const handleResponderDebate = (debateId, autor, texto) => {
@@ -773,6 +832,7 @@ export default function ArcadeApp() {
               onToggleSeguir={handleToggleSeguir}
               onAbrirPerfil={(autor) => navegar('perfil', autor)}
               debates={debates}
+              misLikesDebates={debateLikesMap[activeCosmeticsKey] || postVotesMap.__empty}
               onCrearDebate={handleCrearDebate}
               onVotarDebate={handleVotarDebate}
               onResponderDebate={handleResponderDebate}
