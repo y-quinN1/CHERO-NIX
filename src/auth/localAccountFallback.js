@@ -223,6 +223,14 @@ function writeState(state) {
   }
 }
 
+async function hashSandboxPassword(password) {
+  const bytes = new TextEncoder().encode(`cheronix-sandbox::${password}`);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 function makeError(message, status = 400) {
   const err = new Error(message);
   err.status = status;
@@ -293,14 +301,15 @@ export async function handleLocalApiFallback(path, { method = 'GET', body } = {}
       throw makeError('Ese usuario o correo ya está registrado en este navegador.');
     }
 
+    const passwordHash = await hashSandboxPassword(password);
     const newUser = {
       id: `user_local_${Date.now()}`,
       username,
       displayName: displayName || username,
       email,
-      password,
+      passwordHash,
       accountType: 'real',
-      accountLabel: 'CUENTA',
+      accountLabel: 'SANDBOX LOCAL',
       bio: '',
       specialties: ['Desarrollo de Software'],
       technologies: ['React', 'JavaScript', 'AWS'],
@@ -336,11 +345,12 @@ export async function handleLocalApiFallback(path, { method = 'GET', body } = {}
     if (identifier === 'dummy1' || identifier === 'demo@chero-nix.local') {
       return handleLocalApiFallback('/api/auth/demo', { method: 'POST' });
     }
+    const passwordHash = await hashSandboxPassword(password);
     const found = state.users.find(
       (u) =>
         u.accountType === 'real' &&
         (u.username.toLowerCase() === identifier || u.email === identifier) &&
-        u.password === password
+        u.passwordHash === passwordHash
     );
     if (!found) {
       throw makeError(
@@ -390,7 +400,8 @@ export async function handleLocalApiFallback(path, { method = 'GET', body } = {}
     }
     const found = state.users.find((u) => u.resetToken && u.resetToken === token);
     if (!found) throw makeError('El token no es válido o expiró.');
-    found.password = password;
+    found.passwordHash = await hashSandboxPassword(password);
+    delete found.password;
     delete found.resetToken;
     writeState(state);
     return { ok: true, message: 'Contraseña actualizada. Ya puedes iniciar sesión.' };

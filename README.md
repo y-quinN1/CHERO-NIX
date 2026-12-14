@@ -101,7 +101,7 @@ Para facilitar una evaluación honesta y clara por parte del jurado:
 | Módulo | Persistencia actual | Detalle |
 | :--- | :--- | :--- |
 | **Publicaciones del Muro, Auditoría IA y Votos de Prestigio** | **Nube real (`AWS Lambda` + `Amazon DynamoDB`)** | Compartido en vivo entre todos los visitantes conectados. |
-| **Cuentas, Sesión Demo (`dummy1`) y Perfil** | **Servidor Express (`/api`) + Respaldo Sandbox Local** | En entorno local usa cookies `HttpOnly` + `bcrypt`; si se despliega solo el frontend estático, activa automáticamente un sandbox local en el navegador para que `/login`, `/demo` y `/mi-perfil` funcionen siempre sin errores. |
+| **Cuentas, Sesión Demo (`dummy1`) y Perfil** | **Servidor Express (`/api`) + Sandbox Opcional (`VITE_ENABLE_LOCAL_FALLBACK=true`)** | En entorno local/servidor usa cookies `HttpOnly` + `bcrypt`. El respaldo sandbox en navegador está desactivado por defecto para no enmascarar fallos reales del servidor y solo se habilita explícitamente con `VITE_ENABLE_LOCAL_FALLBACK=true` en despliegues estáticos de demostración (ej. AWS Amplify sin backend Express). |
 | **Comentarios, Debates, Encuesta, Cosméticos y Retos Semanales** | **Navegador (`localStorage`)** | Persistencia del lado del cliente en esta versión MVP del hackatón. |
 
 **Siguientes pasos (Roadmap post-hackatón):**
