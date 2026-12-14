@@ -333,16 +333,11 @@ const SocialPostCard = React.memo(function SocialPostCard({
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <div className="w-full h-2 bg-[var(--bg-card)] border border-[var(--border-ink)] overflow-hidden">
-                  <div
-                    style={{ width: `${scoreNum}%`, backgroundColor: scoreColor }}
-                    className="h-full transition-all duration-300"
-                  />
-                </div>
-                <p className="font-mono-tech text-[10px] text-[var(--text-muted)]">
-                  Auditado en AWS Lambda + Amazon Bedrock (Nova Micro) · Evalúa arquitectura, stack y claridad técnica (≥80 pts acredita retos).
-                </p>
+              <div className="w-full h-2 bg-[var(--bg-card)] border border-[var(--border-ink)] overflow-hidden">
+                <div
+                  style={{ width: `${scoreNum}%`, backgroundColor: scoreColor }}
+                  className="h-full transition-all duration-300"
+                />
               </div>
             </div>
           );
