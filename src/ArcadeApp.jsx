@@ -1,0 +1,880 @@
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { CheckCircle2 } from 'lucide-react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import TopBars from './components/TopBars';
+import MuroPage from './pages/MuroPage';
+import ProyectosPage from './pages/ProyectosPage';
+import ComunidadPage from './pages/ComunidadPage';
+import ClasificacionPage from './pages/ClasificacionPage';
+import { RetosPage, ListaFiltradaPage } from './pages/RetosCuarentenaPage';
+import PerfilPage from './pages/PerfilPage';
+import MiPerfilPage from './pages/MiPerfilPage';
+import CuentaPerfilPage from './pages/CuentaPerfilPage';
+import EditarPerfilPage from './pages/EditarPerfilPage';
+import ProtectedRoute from './components/ProtectedRoute';
+import { useAuth } from './auth/useAuth';
+import { INITIAL_POLL, INITIAL_DEBATES, evaluarRetosUsuario } from './utils/levels';
+import { mergeCommunityPosts } from './utils/communitySeeds';
+import { sanitizeSafeUrl } from './utils/url';
+import {
+  CosmeticsContext,
+  readCosmeticsMap,
+  sanitizeCosmetics,
+  writeCosmeticsMap,
+} from './utils/cosmetics';
+
+// Conexión al backend serverless conservada intacta
+const API_URL =
+  import.meta.env.VITE_LAMBDA_API_URL ||
+  'https://tkz4orsqqvqnumm7fj4jwaec6i0kothi.lambda-url.us-east-2.on.aws/';
+
+const VALID_PAGES = new Set([
+  'muro',
+  'proyectos',
+  'comunidad',
+  'clasificacion',
+  'retos',
+  'mi-perfil',
+  'cuarentena',
+  'guardados',
+  'perfil',
+  'dashboard',
+]);
+
+function readStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function parsePathname(pathname) {
+  const parts = pathname.replace(/^\//, '').split('/').filter(Boolean);
+  const seg = parts[0] || 'muro';
+  if (seg === 'perfil' && parts[1] === 'editar') {
+    return { pagina: 'perfil-editar', perfil: null };
+  }
+  if (seg === 'perfil' && parts[1]) {
+    return { pagina: 'perfil', perfil: decodeURIComponent(parts.slice(1).join('/')) };
+  }
+  if (VALID_PAGES.has(seg)) {
+    return { pagina: seg, perfil: null };
+  }
+  return { pagina: 'muro', perfil: null };
+}
+
+export default function ArcadeApp() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user: sessionUser, logout } = useAuth();
+  const [theme, setTheme] = useState(() => readStorage('cheronix_theme', 'day'));
+  const route = useMemo(() => parsePathname(location.pathname), [location.pathname]);
+
+  const [posts, setPosts] = useState(() =>
+    mergeCommunityPosts([], readStorage('cheronix_seed_votes', {}))
+  );
+  const [cargando, setCargando] = useState(true);
+  const [publicando, setPublicando] = useState(false);
+
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroCategoria, setFiltroCategoria] = useState('Todos');
+  const [soloDisponibles, setSoloDisponibles] = useState(false);
+
+  const [aliasUsuario, setAliasUsuario] = useState(() =>
+    readStorage('cheronix_alias', 'Jugador_Dev')
+  );
+  const [guestProfile, setGuestProfile] = useState(() =>
+    readStorage('cheronix_guest_profile', {
+      bio: '',
+      specialties: ['Desarrollo de Software'],
+      technologies: ['TypeScript', 'React', 'Node.js', 'Docker'],
+      availability: 'disponible',
+    })
+  );
+  const [cosmeticsMap, setCosmeticsMap] = useState(() => readCosmeticsMap());
+  const [seguidos, setSeguidos] = useState(() => readStorage('cheronix_follows', {}));
+  const [guardados, setGuardados] = useState(() => readStorage('cheronix_saved', []));
+  const [comentariosPorPost, setComentariosPorPost] = useState(() =>
+    readStorage('cheronix_comments', {})
+  );
+  const [poll, setPoll] = useState(() => readStorage('cheronix_poll_data', INITIAL_POLL));
+  const [pollVotoUsuario, setPollVotoUsuario] = useState(() =>
+    readStorage('cheronix_poll_vote', null)
+  );
+  const [debates, setDebates] = useState(() =>
+    readStorage('cheronix_debates', INITIAL_DEBATES)
+  );
+  const [notificaciones, setNotificaciones] = useState(() =>
+    readStorage('cheronix_notifications', [
+      {
+        id: 'bienvenida',
+        texto: '¡Bienvenido a CHERO-NIX! Explora proyectos, debate y sube de nivel.',
+        hora: 'Ahora',
+        leida: false,
+      },
+    ])
+  );
+  const [toast, setToast] = useState(null);
+  const lastPostAtRef = useRef(0);
+  const lastVoteAtRef = useRef({});
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    writeStorage('cheronix_theme', theme);
+  }, [theme]);
+
+  useEffect(() => {
+    let activo = true;
+    const obtenerPosts = async () => {
+      try {
+        const res = await fetch(API_URL, { signal: AbortSignal.timeout(12000) });
+        const data = await res.json();
+        if (activo && Array.isArray(data)) {
+          setPosts(mergeCommunityPosts(data, readStorage('cheronix_seed_votes', {})));
+        }
+      } catch (err) {
+        console.error('Error cargando publicaciones:', err);
+      } finally {
+        if (activo) setCargando(false);
+      }
+    };
+    obtenerPosts();
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  const showToast = useCallback((msg, accent = '#E6A13C') => {
+    setToast({ id: Date.now(), msg, accent });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const agregarNotificacion = useCallback((texto) => {
+    const nueva = {
+      id: `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+      texto,
+      hora: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+      leida: false,
+    };
+    setNotificaciones((prev) => {
+      const next = [nueva, ...prev].slice(0, 15);
+      writeStorage('cheronix_notifications', next);
+      return next;
+    });
+  }, []);
+
+  const activeCosmeticsKey = (sessionUser?.username || aliasUsuario || 'Jugador_Dev')
+    .trim()
+    .toLowerCase();
+
+  const miCosmetics = useMemo(
+    () => sanitizeCosmetics(cosmeticsMap[activeCosmeticsKey]),
+    [cosmeticsMap, activeCosmeticsKey]
+  );
+
+  const handleSaveCosmetics = useCallback(
+    (nextCosmetics) => {
+      const sanitized = sanitizeCosmetics(nextCosmetics);
+      setCosmeticsMap((prev) => {
+        const nextMap = { ...prev, [activeCosmeticsKey]: sanitized };
+        writeCosmeticsMap(nextMap);
+        return nextMap;
+      });
+      showToast('NUEVO LOOK APLICADO A TU PERFIL', '#5C4B8A');
+      agregarNotificacion('Personalizaste el aspecto y cosméticos de tu avatar.');
+    },
+    [activeCosmeticsKey, showToast, agregarNotificacion]
+  );
+
+  const cosmeticsProviderValue = useMemo(() => {
+    const sessionDisplayKey = sessionUser?.displayName?.trim().toLowerCase();
+    const sessionUserKey = sessionUser?.username?.trim().toLowerCase();
+    return {
+      resolveCosmetics(name) {
+        const clean = String(name || '').trim().toLowerCase();
+        if (!clean) return null;
+        if (cosmeticsMap[clean]) return sanitizeCosmetics(cosmeticsMap[clean]);
+        if (sessionUserKey && sessionDisplayKey && clean === sessionDisplayKey && cosmeticsMap[sessionUserKey]) {
+          return sanitizeCosmetics(cosmeticsMap[sessionUserKey]);
+        }
+        return null;
+      },
+    };
+  }, [cosmeticsMap, sessionUser]);
+
+  const handleSaveGuestProfile = useCallback(
+    ({ handle, bio, specialties, technologies, availability }) => {
+      if (handle) {
+        const oldKey = aliasUsuario.trim().toLowerCase();
+        const newKey = handle.trim().toLowerCase();
+        if (oldKey !== newKey) {
+          setCosmeticsMap((prev) => {
+            if (!prev[oldKey] || prev[newKey]) return prev;
+            const nextMap = { ...prev, [newKey]: prev[oldKey] };
+            writeCosmeticsMap(nextMap);
+            return nextMap;
+          });
+        }
+        setAliasUsuario(handle);
+        writeStorage('cheronix_alias', handle);
+      }
+      const nextProfile = {
+        bio: bio ?? '',
+        specialties: Array.isArray(specialties) ? specialties : [],
+        technologies: Array.isArray(technologies) ? technologies : [],
+        availability: availability === 'ocupado' ? 'ocupado' : 'disponible',
+      };
+      setGuestProfile(nextProfile);
+      writeStorage('cheronix_guest_profile', nextProfile);
+      showToast('PERFIL ACTUALIZADO CORRECTAMENTE', '#2E8B75');
+      agregarNotificacion('Actualizaste la información de tu perfil.');
+    },
+    [aliasUsuario, showToast, agregarNotificacion]
+  );
+
+  const handleCrear = useCallback(
+    async (formValues) => {
+      const now = Date.now();
+      if (now - lastPostAtRef.current < 4000) {
+        showToast('ESPERA UNOS SEGUNDOS ANTES DE VOLVER A PUBLICAR', '#E6A13C');
+        return false;
+      }
+      const autorFinal = (formValues?.autor || aliasUsuario).trim();
+      if (!autorFinal || !String(formValues?.titulo || '').trim()) return false;
+      const rawUrl = String(formValues?.url_descarga || '').trim();
+      const urlSegura = rawUrl ? sanitizeSafeUrl(rawUrl) : '';
+      if (rawUrl && !urlSegura) {
+        showToast('ENLACE NO VÁLIDO: USA HTTP:// O HTTPS://', '#D95B43');
+        return false;
+      }
+      lastPostAtRef.current = now;
+      setPublicando(true);
+      try {
+        const payload = {
+          accion: 'crear',
+          autor: autorFinal,
+          rol: formValues.rol,
+          disponible: formValues.disponible,
+          titulo: formValues.titulo.trim(),
+          descripcion: String(formValues.descripcion || '').trim(),
+          url_descarga: urlSegura,
+          stack: String(formValues.stack || '').trim(),
+        };
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(15000),
+        });
+        const nuevo = await res.json();
+        if (nuevo && nuevo.id) {
+          setPosts((prev) => (prev.some((p) => p.id === nuevo.id) ? prev : [nuevo, ...prev]));
+          if (!sessionUser) {
+            setAliasUsuario(autorFinal);
+            writeStorage('cheronix_alias', autorFinal);
+          }
+          showToast('PUBLICACIÓN APROBADA Y AÑADIDA AL MURO', '#2E8B75');
+          agregarNotificacion(`Publicaste "${nuevo.titulo}" y recibió revisión técnica.`);
+          return true;
+        }
+        return false;
+      } catch (err) {
+        console.error('Error publicando:', err);
+        showToast('NO SE PUDO CONECTAR CON EL SERVIDOR', '#D95B43');
+        return false;
+      } finally {
+        setPublicando(false);
+      }
+    },
+    [aliasUsuario, sessionUser, showToast, agregarNotificacion]
+  );
+
+  const handleVotar = useCallback(
+    async (id, delta, criterio) => {
+      const now = Date.now();
+      if (now - (lastVoteAtRef.current[id] || 0) < 1200) {
+        return;
+      }
+      lastVoteAtRef.current[id] = now;
+      setPosts((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, prestigio: (p.prestigio || 0) + delta } : p))
+      );
+      if (String(id).startsWith('seed-')) {
+        const seedVotes = readStorage('cheronix_seed_votes', {});
+        seedVotes[id] = Number(seedVotes[id] || 0) + delta;
+        writeStorage('cheronix_seed_votes', seedVotes);
+        showToast(
+          `${criterio.toUpperCase()} (${delta > 0 ? `+${delta}` : delta} XP)`,
+          delta > 0 ? '#2E8B75' : '#D95B43'
+        );
+        return;
+      }
+      try {
+        await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accion: 'votar', id, delta, criterio }),
+          signal: AbortSignal.timeout(10000),
+        });
+        showToast(
+          `${criterio.toUpperCase()} (${delta > 0 ? `+${delta}` : delta} XP)`,
+          delta > 0 ? '#2E8B75' : '#D95B43'
+        );
+      } catch (err) {
+        console.error('Error votando:', err);
+      }
+    },
+    [showToast]
+  );
+
+  const handleAddComentario = useCallback(
+    (postId, autor, texto) => {
+      const nuevo = {
+        id: `${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+        autor,
+        texto,
+        fecha: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+      };
+      setComentariosPorPost((prev) => {
+        const next = {
+          ...prev,
+          [postId]: [...(prev[postId] || []), nuevo],
+        };
+        writeStorage('cheronix_comments', next);
+        return next;
+      });
+      showToast('COMENTARIO PUBLICADO', '#5C4B8A');
+    },
+    [showToast]
+  );
+
+  const handleToggleGuardar = useCallback(
+    (postId) => {
+      setGuardados((prev) => {
+        const existe = prev.includes(postId);
+        const next = existe ? prev.filter((id) => id !== postId) : [postId, ...prev];
+        writeStorage('cheronix_saved', next);
+        showToast(
+          existe ? 'PUBLICACIÓN QUITADA DE GUARDADOS' : 'PUBLICACIÓN GUARDADA EN TU COLECCIÓN',
+          '#E6A13C'
+        );
+        return next;
+      });
+    },
+    [showToast]
+  );
+
+  const handleCompartir = useCallback(
+    async (post) => {
+      const enlace = `${window.location.origin}/perfil/${encodeURIComponent(post.autor)}`;
+      try {
+        await navigator.clipboard.writeText(enlace);
+      } catch {
+        // ignore
+      }
+      showToast(`ENLACE DE "${post.titulo}" COPIADO`, '#2E8B75');
+    },
+    [showToast]
+  );
+
+  const handleToggleSeguir = (autor) => {
+    setSeguidos((prev) => {
+      const nuevoEstado = !prev[autor];
+      const next = { ...prev, [autor]: nuevoEstado };
+      writeStorage('cheronix_follows', next);
+      showToast(
+        nuevoEstado ? `AHORA SIGUES A ${autor.toUpperCase()}` : `DEJASTE DE SEGUIR A ${autor.toUpperCase()}`,
+        nuevoEstado ? '#2E8B75' : '#5C4B8A'
+      );
+      if (nuevoEstado) {
+        agregarNotificacion(`Empezaste a seguir a ${autor}.`);
+      }
+      return next;
+    });
+  };
+
+  const handleVotarPoll = (optionId) => {
+    setPoll((prev) => {
+      const nextOpciones = prev.opciones.map((o) => {
+        if (o.id === optionId && pollVotoUsuario !== optionId) {
+          return { ...o, votos: o.votos + 1 };
+        }
+        if (o.id === pollVotoUsuario && pollVotoUsuario !== optionId) {
+          return { ...o, votos: Math.max(0, o.votos - 1) };
+        }
+        return o;
+      });
+      const updated = { ...prev, opciones: nextOpciones };
+      writeStorage('cheronix_poll_data', updated);
+      writeStorage('cheronix_poll_vote', optionId);
+      return updated;
+    });
+    setPollVotoUsuario(optionId);
+    showToast('VOTO REGISTRADO EN LA ENCUESTA', '#E6A13C');
+  };
+
+  const handleCrearDebate = ({ autor, titulo, categoria, detalle }) => {
+    const nuevo = {
+      id: `deb-${Date.now()}`,
+      autor,
+      titulo,
+      categoria,
+      detalle,
+      votos: 1,
+      hora: 'Justo ahora',
+      respuestas: [],
+    };
+    setDebates((prev) => {
+      const next = [nuevo, ...prev];
+      writeStorage('cheronix_debates', next);
+      return next;
+    });
+    showToast('DEBATE PUBLICADO EN LA COMUNIDAD', '#2E8B75');
+  };
+
+  const handleVotarDebate = (debateId) => {
+    setDebates((prev) => {
+      const next = prev.map((d) => (d.id === debateId ? { ...d, votos: d.votos + 1 } : d));
+      writeStorage('cheronix_debates', next);
+      return next;
+    });
+  };
+
+  const handleResponderDebate = (debateId, autor, texto) => {
+    const resp = {
+      id: `resp-${Date.now()}`,
+      autor,
+      texto,
+      hora: 'Justo ahora',
+    };
+    setDebates((prev) => {
+      const next = prev.map((d) =>
+        d.id === debateId ? { ...d, respuestas: [...d.respuestas, resp] } : d
+      );
+      writeStorage('cheronix_debates', next);
+      return next;
+    });
+    showToast('RESPUESTA PUBLICADA EN EL DEBATE', '#5C4B8A');
+  };
+
+  const handleMarcarLeidas = useCallback(() => {
+    setNotificaciones((prev) => {
+      const next = prev.map((n) => ({ ...n, leida: true }));
+      writeStorage('cheronix_notifications', next);
+      return next;
+    });
+  }, []);
+
+  const handleEnviarMensajeLaboral = (destinatario) => {
+    showToast(`PROPUESTA ENVIADA A ${destinatario.toUpperCase()}`, '#2E8B75');
+    agregarNotificacion(`Enviaste una propuesta laboral a ${destinatario}.`);
+  };
+
+  const rankingDevs = useMemo(() => {
+    const mapa = {};
+    posts.forEach((p) => {
+      const nombre = p.autor || 'Programador';
+      if (!mapa[nombre]) {
+        mapa[nombre] = {
+          autor: nombre,
+          rol: p.rol || 'Desarrollo de Software',
+          disponible: p.disponible ?? true,
+          xp: 0,
+          proyectos: [],
+          insignias: [],
+        };
+      }
+      mapa[nombre].xp += Number(p.prestigio || 0);
+      mapa[nombre].proyectos.push(p);
+      if (p.auditoria?.insignia) mapa[nombre].insignias.push(p.auditoria.insignia);
+    });
+    return Object.values(mapa).sort((a, b) => b.xp - a.xp);
+  }, [posts]);
+
+  const categoriasDisponibles = useMemo(() => {
+    const set = new Set(['Todos']);
+    posts.forEach((p) => {
+      if (p.rol) set.add(p.rol);
+    });
+    return Array.from(set);
+  }, [posts]);
+
+  const postsConBusquedaYCategoria = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return posts.filter((p) => {
+      if (filtroCategoria !== 'Todos' && p.rol !== filtroCategoria) return false;
+      if (soloDisponibles && !p.disponible) return false;
+      if (q) {
+        const texto = `${p.titulo || ''} ${p.stack || ''} ${p.autor || ''} ${p.descripcion || ''}`.toLowerCase();
+        if (!texto.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [posts, filtroCategoria, soloDisponibles, busqueda]);
+
+  const zonaCuarentena = useMemo(() => posts.filter((p) => (p.prestigio || 0) < 60), [posts]);
+  const postsGuardados = useMemo(
+    () => posts.filter((p) => guardados.includes(p.id)),
+    [posts, guardados]
+  );
+
+  const usuarioAutorActual = sessionUser?.username || aliasUsuario || 'Jugador_Dev';
+
+  const evaluacionRetos = useMemo(
+    () =>
+      evaluarRetosUsuario({
+        posts,
+        comentariosPorPost,
+        usuarioAutor: usuarioAutorActual,
+      }),
+    [posts, comentariosPorPost, usuarioAutorActual]
+  );
+
+  const retosCompletados = useMemo(() => {
+    const mapa = {};
+    evaluacionRetos.forEach((r) => {
+      if (r.completado) mapa[r.id] = true;
+    });
+    return mapa;
+  }, [evaluacionRetos]);
+
+  const xpRetos = useMemo(
+    () => evaluacionRetos.reduce((acc, r) => acc + (r.completado ? r.xp : 0), 0),
+    [evaluacionRetos]
+  );
+
+  useEffect(() => {
+    const userKey = usuarioAutorActual.trim().toLowerCase();
+    if (!userKey) return;
+    const acreditados = readStorage('cheronix_challenges_credited', {});
+    const previosUsuario = acreditados[userKey] || {};
+    const recienCompletados = evaluacionRetos.filter(
+      (r) => r.completado && !previosUsuario[r.id]
+    );
+    if (recienCompletados.length === 0) return;
+
+    const ahora = new Date().toISOString();
+    const nuevos = {};
+    recienCompletados.forEach((r) => {
+      nuevos[r.id] = { xp: r.xp, creditedAt: ahora };
+    });
+    writeStorage('cheronix_challenges_credited', {
+      ...acreditados,
+      [userKey]: { ...previosUsuario, ...nuevos },
+    });
+
+    recienCompletados.forEach((r) => {
+      showToast(`RETO COMPLETADO: ${r.titulo.toUpperCase()} (+${r.xp} XP)`, '#2E8B75');
+      agregarNotificacion(`Completaste el reto "${r.titulo}" y recibiste +${r.xp} XP.`);
+    });
+  }, [evaluacionRetos, usuarioAutorActual, showToast, agregarNotificacion]);
+
+  const miUsuario = useMemo(() => {
+    if (sessionUser) {
+      return {
+        autor: sessionUser.username,
+        rol: sessionUser.specialties?.[0] || 'Desarrollo de Software',
+        disponible: sessionUser.availability !== 'ocupado',
+        xp: (sessionUser.xp || 0) + xpRetos,
+        proyectos:
+          rankingDevs.find((d) => d.autor.toLowerCase() === sessionUser.username.toLowerCase())
+            ?.proyectos || [],
+        insignias: [],
+        account: sessionUser,
+      };
+    }
+    const existente = rankingDevs.find(
+      (d) => d.autor.toLowerCase() === aliasUsuario.toLowerCase()
+    );
+    if (existente) {
+      return {
+        ...existente,
+        xp: (existente.xp || 0) + xpRetos,
+        rol: guestProfile.specialties?.[0] || existente.rol,
+        disponible: guestProfile.availability !== 'ocupado',
+      };
+    }
+    return {
+      autor: aliasUsuario || 'Jugador_Dev',
+      rol: guestProfile.specialties?.[0] || 'Desarrollo de Software',
+      disponible: guestProfile.availability !== 'ocupado',
+      xp: xpRetos,
+      proyectos: [],
+      insignias: [],
+    };
+  }, [aliasUsuario, rankingDevs, sessionUser, guestProfile, xpRetos]);
+
+  const navegar = useCallback(
+    (pagina, param = null) => {
+      if (
+        pagina === 'dashboard' ||
+        (pagina === 'perfil' && !param) ||
+        (pagina === 'perfil' && param && param.toLowerCase() === miUsuario.autor.toLowerCase())
+      ) {
+        navigate('/mi-perfil');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const target =
+        pagina === 'perfil' && param
+          ? `/perfil/${encodeURIComponent(param)}`
+          : `/${pagina}`;
+      navigate(target);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [navigate, miUsuario.autor]
+  );
+
+  const devPerfilActual = useMemo(() => {
+    if (route.pagina !== 'perfil') return null;
+    const nombreObjetivo = route.perfil || miUsuario.autor;
+    const encontrado = rankingDevs.find(
+      (d) => d.autor.toLowerCase() === nombreObjetivo.toLowerCase()
+    );
+    if (encontrado) return encontrado;
+    if (nombreObjetivo.toLowerCase() === miUsuario.autor.toLowerCase()) return miUsuario;
+    return null;
+  }, [route, rankingDevs, miUsuario]);
+
+  const seguidosCount = useMemo(
+    () => Object.values(seguidos).filter(Boolean).length,
+    [seguidos]
+  );
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'day' ? 'night' : 'day'));
+  }, []);
+
+  const handleAbrirPerfil = useCallback((autor) => navegar('perfil', autor), [navegar]);
+  const handleIrAMuro = useCallback(() => navegar('muro'), [navegar]);
+
+  return (
+    <CosmeticsContext.Provider value={cosmeticsProviderValue}>
+      <div data-theme={theme} className="relative min-h-screen retro-crt-bg text-[var(--text-main)] flex flex-col">
+      {/* Capa atmosférica ligera y estática */}
+      <div className="fixed inset-0 dp-tech-grid pointer-events-none" />
+
+      <div className="relative z-10 flex-1 flex flex-col">
+        <TopBars
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
+          busqueda={busqueda}
+          setBusqueda={setBusqueda}
+          paginaActual={route.pagina}
+          onNavegar={navegar}
+          miUsuario={miUsuario}
+          sessionUser={sessionUser}
+          onLogout={logout}
+          notificaciones={notificaciones}
+          onMarcarLeidas={handleMarcarLeidas}
+        />
+
+        {/* Contenedor Multipágina de Ancho Completo */}
+        <main className="max-w-[1440px] w-full mx-auto px-3 sm:px-5 py-5 flex-1 min-w-0">
+          {route.pagina === 'muro' && (
+            <MuroPage
+              miUsuario={miUsuario}
+              publicando={publicando}
+              onCrear={handleCrear}
+              cargando={cargando}
+              postsFiltrados={postsConBusquedaYCategoria}
+              rankingDevs={rankingDevs}
+              filtroCategoria={filtroCategoria}
+              setFiltroCategoria={setFiltroCategoria}
+              categoriasDisponibles={categoriasDisponibles}
+              onAbrirPerfil={handleAbrirPerfil}
+              onVotar={handleVotar}
+              comentariosPorPost={comentariosPorPost}
+              onAddComentario={handleAddComentario}
+              guardados={guardados}
+              onToggleGuardar={handleToggleGuardar}
+              onCompartir={handleCompartir}
+              seguidos={seguidos}
+              onToggleSeguir={handleToggleSeguir}
+              poll={poll}
+              pollVotoUsuario={pollVotoUsuario}
+              onVotarPoll={handleVotarPoll}
+              onNavegar={navegar}
+            />
+          )}
+
+          {route.pagina === 'proyectos' && (
+            <ProyectosPage
+              posts={postsConBusquedaYCategoria}
+              rankingDevs={rankingDevs}
+              miUsuarioNombre={miUsuario.autor}
+              filtroCategoria={filtroCategoria}
+              setFiltroCategoria={setFiltroCategoria}
+              categoriasDisponibles={categoriasDisponibles}
+              soloDisponibles={soloDisponibles}
+              setSoloDisponibles={setSoloDisponibles}
+              onAbrirPerfil={handleAbrirPerfil}
+              onVotar={handleVotar}
+              comentariosPorPost={comentariosPorPost}
+              onAddComentario={handleAddComentario}
+              guardados={guardados}
+              onToggleGuardar={handleToggleGuardar}
+              onCompartir={handleCompartir}
+              onIrAMuro={handleIrAMuro}
+            />
+          )}
+
+          {route.pagina === 'comunidad' && (
+            <ComunidadPage
+              miUsuarioNombre={miUsuario.autor}
+              rankingDevs={rankingDevs}
+              seguidos={seguidos}
+              onToggleSeguir={handleToggleSeguir}
+              onAbrirPerfil={(autor) => navegar('perfil', autor)}
+              debates={debates}
+              onCrearDebate={handleCrearDebate}
+              onVotarDebate={handleVotarDebate}
+              onResponderDebate={handleResponderDebate}
+              poll={poll}
+              pollVotoUsuario={pollVotoUsuario}
+              onVotarPoll={handleVotarPoll}
+            />
+          )}
+
+          {route.pagina === 'clasificacion' && (
+            <ClasificacionPage
+              rankingDevs={rankingDevs}
+              onAbrirPerfil={(autor) => navegar('perfil', autor)}
+            />
+          )}
+
+          {route.pagina === 'retos' && (
+            <RetosPage
+              evaluacionRetos={evaluacionRetos}
+              onNavegar={navegar}
+              onIrAMuro={() => navegar('muro')}
+            />
+          )}
+
+          {route.pagina === 'mi-perfil' && (
+            <MiPerfilPage
+              miUsuario={miUsuario}
+              guestProfile={guestProfile}
+              onSaveGuestProfile={handleSaveGuestProfile}
+              miCosmetics={miCosmetics}
+              onSaveCosmetics={handleSaveCosmetics}
+              seguidos={seguidos}
+              seguidosCount={seguidosCount}
+              postsGuardados={postsGuardados}
+              retosCompletados={retosCompletados}
+              notificaciones={notificaciones}
+              rankingDevs={rankingDevs}
+              onAbrirPerfil={(autor) => navegar('perfil', autor)}
+              onVotar={handleVotar}
+              comentariosPorPost={comentariosPorPost}
+              onAddComentario={handleAddComentario}
+              guardados={guardados}
+              onToggleGuardar={handleToggleGuardar}
+              onCompartir={handleCompartir}
+              onNavegar={navegar}
+              onShowToast={showToast}
+              onAddNotificacion={agregarNotificacion}
+            />
+          )}
+
+          {(route.pagina === 'cuarentena' || route.pagina === 'guardados') && (
+            <ListaFiltradaPage
+              modo={route.pagina}
+              posts={route.pagina === 'cuarentena' ? zonaCuarentena : postsGuardados}
+              rankingDevs={rankingDevs}
+              miUsuarioNombre={miUsuario.autor}
+              onAbrirPerfil={(autor) => navegar('perfil', autor)}
+              onVotar={handleVotar}
+              comentariosPorPost={comentariosPorPost}
+              onAddComentario={handleAddComentario}
+              guardados={guardados}
+              onToggleGuardar={handleToggleGuardar}
+              onCompartir={handleCompartir}
+              onIrAMuro={() => navegar('muro')}
+            />
+          )}
+
+          {route.pagina === 'dashboard' && <Navigate to="/mi-perfil" replace />}
+
+          {route.pagina === 'perfil-editar' && (
+            <ProtectedRoute>
+              <EditarPerfilPage />
+            </ProtectedRoute>
+          )}
+
+          {route.pagina === 'perfil' && !route.perfil && <Navigate to="/mi-perfil" replace />}
+
+          {route.pagina === 'perfil' &&
+            route.perfil &&
+            (sessionUser && route.perfil.toLowerCase() === sessionUser.username.toLowerCase() ? (
+              <Navigate to="/mi-perfil" replace />
+            ) : route.perfil.toLowerCase() === 'dummy1' ? (
+              <CuentaPerfilPage />
+            ) : (
+              <PerfilPage
+                dev={devPerfilActual}
+                miUsuarioNombre={miUsuario.autor}
+                seguido={devPerfilActual ? !!seguidos[devPerfilActual.autor] : false}
+                onToggleSeguir={handleToggleSeguir}
+                onVolverMuro={() => navegar('muro')}
+                onAbrirPerfil={(autor) => navegar('perfil', autor)}
+                onVotar={handleVotar}
+                comentariosPorPost={comentariosPorPost}
+                onAddComentario={handleAddComentario}
+                guardados={guardados}
+                onToggleGuardar={handleToggleGuardar}
+                onCompartir={handleCompartir}
+                onEnviarMensajeLaboral={handleEnviarMensajeLaboral}
+              />
+            ))}
+        </main>
+
+        {/* Pie de página retro */}
+        <footer className="border-t-2 border-[var(--border-ink)] bg-[var(--bg-card)] px-4 py-3 mt-6">
+          <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+            <span className="font-pixel text-[10px] text-[var(--text-main)]">
+              CHERO-NIX // COMUNIDAD DE DESARROLLO DE SOFTWARE
+            </span>
+            <span>
+              Portafolio interactivo, debates técnicos y reputación gamificada para programadores.
+            </span>
+          </div>
+        </footer>
+      </div>
+
+      {/* Notificación Retro Flotante */}
+      {toast && (
+        <div
+          role="status"
+          className="retro-toast fixed bottom-5 right-5 z-50 retro-window px-3.5 py-2.5 flex items-center gap-2.5 max-w-sm"
+        >
+          <span
+            style={{ backgroundColor: toast.accent }}
+            className="w-4 h-4 border-2 border-[var(--border-ink)] shrink-0 inline-flex items-center justify-center"
+          >
+            <CheckCircle2 className="w-3 h-3 text-[#2B2638]" />
+          </span>
+          <span className="font-pixel text-[10px] leading-snug text-[var(--text-main)]">
+            {toast.msg}
+          </span>
+        </div>
+      )}
+      </div>
+    </CosmeticsContext.Provider>
+  );
+}

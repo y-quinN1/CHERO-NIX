@@ -1,0 +1,191 @@
+export const COMMUNITY_SEED_POSTS = [
+  {
+    id: 'seed-valeria-zerotrust',
+    autor: 'Valeria_SecOps',
+    rol: 'SecOps',
+    disponible: true,
+    prestigio: 420,
+    titulo: 'ZeroTrust-Scanner CLI',
+    stack: 'Rust, AWS IAM, Docker, Linux',
+    url_descarga: 'https://github.com',
+    descripcion:
+      'Escáner ultrarrápido de auditoría de permisos IAM y puertos expuestos para entornos multi-cuenta en AWS. Exporta reportes SARIF listos para pipelines CI/CD.',
+    auditoria: {
+      score: 96,
+      insignia: 'SecOps Ninja',
+      estado: 'LISTA BLANCA',
+      diagnostico:
+        'Arquitectura sólida de seguridad ofensiva y defensiva con alto impacto en entornos cloud.',
+    },
+  },
+  {
+    id: 'seed-mateo-kubecost',
+    autor: 'Mateo_CloudArch',
+    rol: 'DevOps',
+    disponible: true,
+    prestigio: 310,
+    titulo: 'KubeCost-Optimizer Operator',
+    stack: 'Go, Kubernetes, Terraform, AWS',
+    url_descarga: 'https://github.com',
+    descripcion:
+      'Controlador ligero que hiberna nodos inactivos en clústeres de desarrollo fuera de horario laboral, reduciendo hasta un 45% el consumo mensual.',
+    auditoria: {
+      score: 92,
+      insignia: 'Cloud Architect',
+      estado: 'LISTA BLANCA',
+      diagnostico:
+        'Implementación eficiente de FinOps con automatización limpia sobre Kubernetes.',
+    },
+  },
+  {
+    id: 'seed-camila-pixelsql',
+    autor: 'Camila_FullStack',
+    rol: 'Proyecto',
+    disponible: false,
+    prestigio: 215,
+    titulo: 'PixelSQL Query Inspector',
+    stack: 'React, TypeScript, PostgreSQL, Vite',
+    url_descarga: 'https://github.com',
+    descripcion:
+      'Inspector visual para analizar planes de ejecución EXPLAIN ANALYZE en PostgreSQL y detectar cuellos de botella en consultas complejas.',
+    auditoria: {
+      score: 89,
+      insignia: 'Ship Fast',
+      estado: 'LISTA BLANCA',
+      diagnostico:
+        'Excelente experiencia de desarrollador y utilidad directa para optimización de bases de datos.',
+    },
+  },
+  {
+    id: 'seed-elena-cssgrid',
+    autor: 'Elena_React',
+    rol: 'Logro',
+    disponible: false,
+    prestigio: 110,
+    titulo: 'CSS Grid Retro Builder',
+    stack: 'React, Tailwind CSS, Vite',
+    url_descarga: 'https://github.com',
+    descripcion:
+      'Generador visual de layouts con bordes sólidos y exportación directa a clases de Tailwind para prototipado rápido.',
+    auditoria: {
+      score: 84,
+      insignia: 'UI Crafter',
+      estado: 'LISTA BLANCA',
+      diagnostico:
+        'Herramienta visual intuitiva con buena estructura de componentes en React.',
+    },
+  },
+  {
+    id: 'seed-sofia-dotfiles',
+    autor: 'Sofia_Linux',
+    rol: 'DevOps',
+    disponible: true,
+    prestigio: 95,
+    titulo: 'Dotfiles-Ubuntu-Setup',
+    stack: 'Bash, Linux, Docker, Git',
+    url_descarga: 'https://github.com',
+    descripcion:
+      'Script automatizado para configurar un entorno de desarrollo limpio en Ubuntu con aliases, Docker y herramientas CLI esenciales en un comando.',
+    auditoria: {
+      score: 82,
+      insignia: 'Shell Starter',
+      estado: 'LISTA BLANCA',
+      diagnostico:
+        'Automatización práctica y reproducible para estaciones de trabajo Linux.',
+    },
+  },
+  {
+    id: 'seed-lucas-passentropy',
+    autor: 'Lucas_Cyber',
+    rol: 'SecOps',
+    disponible: true,
+    prestigio: 72,
+    titulo: 'PassEntropy Checker',
+    stack: 'Python, Cryptography, CLI',
+    url_descarga: 'https://github.com',
+    descripcion:
+      'Analizador de entropía de contraseñas y detector básico de patrones predecibles para validar políticas de seguridad en formularios.',
+    auditoria: {
+      score: 79,
+      insignia: 'Sec Rookie',
+      estado: 'LISTA BLANCA',
+      diagnostico:
+        'Buena implementación de validación criptográfica básica con enfoque preventivo.',
+    },
+  },
+  {
+    id: 'seed-diego-taskarcade',
+    autor: 'Diego_JS',
+    rol: 'Proyecto',
+    disponible: true,
+    prestigio: 65,
+    titulo: 'TaskArcade CLI',
+    stack: 'Node.js, JavaScript, JSON',
+    url_descarga: 'https://github.com',
+    descripcion:
+      'Gestor de tareas por consola con barras de progreso retro y recordatorios diarios guardado en archivos locales.',
+    auditoria: {
+      score: 76,
+      insignia: 'First Commit',
+      estado: 'LISTA BLANCA',
+      diagnostico:
+        'Código limpio y funcional ideal para automatización personal en terminal.',
+    },
+  },
+  {
+    id: 'seed-andres-logparser',
+    autor: 'Andres_Py',
+    rol: 'Proyecto',
+    disponible: true,
+    prestigio: 55,
+    titulo: 'LogParser Express',
+    stack: 'Python, Regex, CSV',
+    url_descarga: 'https://github.com',
+    descripcion:
+      'Script ligero para filtrar errores HTTP 404 y 500 desde logs de servidores Nginx y exportarlos a reportes CSV.',
+    auditoria: {
+      score: 68,
+      insignia: 'Bug Catcher',
+      estado: 'EN OBSERVACIÓN',
+      diagnostico:
+        'Funcional para archivos pequeños; se recomienda optimizar lectura por streams para logs pesados.',
+    },
+  },
+];
+
+function postKey(post) {
+  const autor = String(post?.autor || '').trim().toLowerCase();
+  const titulo = String(post?.titulo || '').trim().toLowerCase();
+  return `${autor}::${titulo}`;
+}
+
+export function mergeCommunityPosts(apiPosts = [], seedVotes = {}) {
+  const seenIds = new Set();
+  const seenKeys = new Set();
+  const merged = [];
+
+  if (Array.isArray(apiPosts)) {
+    for (const post of apiPosts) {
+      if (!post) continue;
+      const key = postKey(post);
+      if ((post.id && seenIds.has(post.id)) || seenKeys.has(key)) continue;
+      if (post.id) seenIds.add(post.id);
+      seenKeys.add(key);
+      merged.push(post);
+    }
+  }
+
+  for (const seed of COMMUNITY_SEED_POSTS) {
+    const key = postKey(seed);
+    if (seenIds.has(seed.id) || seenKeys.has(key)) continue;
+    seenIds.add(seed.id);
+    seenKeys.add(key);
+    const delta = Number(seedVotes?.[seed.id] || 0);
+    merged.push({
+      ...seed,
+      prestigio: (seed.prestigio || 0) + delta,
+    });
+  }
+
+  return merged;
+}

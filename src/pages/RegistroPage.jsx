@@ -1,0 +1,100 @@
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import AuthShell, { Field, inputClass } from '../components/AuthShell';
+import { useAuth } from '../auth/useAuth';
+
+export default function RegistroPage() {
+  const { register } = useAuth();
+  const navigate = useNavigate();
+  const [form, setForm] = useState({
+    username: '',
+    displayName: '',
+    email: '',
+    password: '',
+    confirm: '',
+  });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  function setField(event) {
+    setForm((prev) => ({ ...prev, [event.target.name]: event.target.value }));
+  }
+
+  async function onSubmit(event) {
+    event.preventDefault();
+    setError('');
+    if (form.password !== form.confirm) {
+      setError('Las contraseñas no coinciden.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await register({
+        username: form.username,
+        displayName: form.displayName || form.username,
+        email: form.email,
+        password: form.password,
+      });
+      navigate('/mi-perfil', { replace: true });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthShell
+      title="NUEVO JUGADOR"
+      subtitle="Alta de desarrollador. La contraseña se hashea en el servidor (nunca en texto plano)."
+      footer={
+        <p className="text-center text-xs text-[var(--text-muted)] mt-4">
+          ¿Ya tienes ficha?{' '}
+          <Link to="/login" className="text-[#5C4B8A] font-semibold underline">
+            Iniciar sesión
+          </Link>
+        </p>
+      }
+    >
+      <form onSubmit={onSubmit} className="space-y-3">
+        <Field label="USUARIO">
+          <input name="username" className={inputClass} value={form.username} onChange={setField} />
+        </Field>
+        <Field label="NOMBRE VISIBLE">
+          <input name="displayName" className={inputClass} value={form.displayName} onChange={setField} />
+        </Field>
+        <Field label="CORREO">
+          <input name="email" type="email" className={inputClass} value={form.email} onChange={setField} />
+        </Field>
+        <Field label="CONTRASEÑA">
+          <input
+            name="password"
+            type="password"
+            className={inputClass}
+            value={form.password}
+            onChange={setField}
+            autoComplete="new-password"
+          />
+        </Field>
+        <Field label="CONFIRMAR CONTRASEÑA">
+          <input
+            name="confirm"
+            type="password"
+            className={inputClass}
+            value={form.confirm}
+            onChange={setField}
+            autoComplete="new-password"
+          />
+        </Field>
+        {error ? <p className="text-sm text-[#D95B43]">{error}</p> : null}
+        <button
+          type="submit"
+          disabled={busy}
+          className="retro-btn w-full bg-[#5C4B8A] text-[#FBF8F1] py-2.5 font-pixel text-[11px] cursor-pointer"
+        >
+          {busy ? 'GRABANDO…' : 'INSERT COIN // REGISTRAR'}
+        </button>
+      </form>
+    </AuthShell>
+  );
+}

@@ -1,0 +1,334 @@
+import React, { useState } from 'react';
+import {
+  ExternalLink,
+  Sparkles,
+  Award,
+  Zap,
+  Shield,
+  ThumbsUp,
+  AlertTriangle,
+  MessageSquare,
+  Send,
+  Bookmark,
+  Share2,
+} from 'lucide-react';
+import RetroWindow from './RetroWindow';
+import PixelAvatar from './PixelAvatar';
+import { calcularNivel } from '../utils/levels';
+import { sanitizeSafeUrl } from '../utils/url';
+
+const REACTIONS = [
+  {
+    label: '+15 Innovación',
+    delta: 15,
+    criterio: 'Innovación',
+    icon: Zap,
+    bg: '#2E8B75',
+    text: '#FBF8F1',
+  },
+  {
+    label: '+15 Arquitectura',
+    delta: 15,
+    criterio: 'Arquitectura y Seguridad',
+    icon: Shield,
+    bg: '#313E5E',
+    text: '#FBF8F1',
+  },
+  {
+    label: '+1 Experiencia',
+    delta: 1,
+    criterio: 'Experiencia de Usuario',
+    icon: ThumbsUp,
+    bg: '#E6A13C',
+    text: '#2B2638',
+  },
+  {
+    label: '-15 Fallo',
+    delta: -15,
+    criterio: 'Fallo o Riesgo',
+    icon: AlertTriangle,
+    bg: '#D95B43',
+    text: '#FBF8F1',
+  },
+];
+
+const SocialPostCard = React.memo(function SocialPostCard({
+  post,
+  devXp,
+  index = 0,
+  miUsuarioNombre = 'Invitado_Dev',
+  onAbrirPerfil,
+  onVotar,
+  comentarios = [],
+  onAddComentario,
+  guardado = false,
+  onToggleGuardar,
+  onCompartir,
+  compact = false,
+}) {
+  const [mostrarComentarios, setMostrarComentarios] = useState(!compact);
+  const [textoComentario, setTextoComentario] = useState('');
+
+  const lvl = calcularNivel(devXp);
+  const esListaBlanca = (post.prestigio || 0) >= 60;
+  const badgeEstado = esListaBlanca
+    ? 'LISTA BLANCA'
+    : post.auditoria?.estado || 'CUARENTENA';
+  const safeUrl = sanitizeSafeUrl(post.url_descarga);
+  const tags = (post.stack || 'Software, Código Abierto')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  const handleSubmitComment = (e) => {
+    e.preventDefault();
+    if (!textoComentario.trim()) return;
+    onAddComentario(post.id, miUsuarioNombre || 'Invitado_Dev', textoComentario.trim());
+    setTextoComentario('');
+  };
+
+  return (
+    <RetroWindow
+      title={`PUBLICACIÓN #${String(index + 1).padStart(2, '0')} // ${post.rol || 'Proyecto'}`}
+      headerBg={esListaBlanca ? '#313E5E' : '#D95B43'}
+      lift
+      className="dp-anim-up"
+      style={{ animationDelay: `${Math.min(index * 65, 390)}ms` }}
+      rightSlot={
+        <span
+          style={{
+            backgroundColor: esListaBlanca ? '#2E8B75' : '#2B2638',
+            color: '#FBF8F1',
+          }}
+          className="font-pixel text-[9px] px-2 py-0.5 border border-[#2B2638]"
+        >
+          {badgeEstado}
+        </span>
+      }
+    >
+      <div className="space-y-4">
+        {/* Cabecera Social del Autor */}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onAbrirPerfil(post.autor)}
+              className="cursor-pointer transition-transform hover:-translate-y-0.5"
+              title={`Ver perfil de ${post.autor}`}
+            >
+              <PixelAvatar name={post.autor} size={48} />
+            </button>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onAbrirPerfil(post.autor)}
+                  className="font-pixel text-xs sm:text-sm hover:underline cursor-pointer text-[var(--text-main)]"
+                >
+                  {post.autor}
+                </button>
+                <span
+                  style={{ backgroundColor: lvl.badgeBg, color: lvl.badgeText }}
+                  className="font-pixel text-[9px] px-1.5 py-0.5 border border-[var(--border-ink)]"
+                >
+                  Nv.{lvl.nivel} {lvl.titulo}
+                </span>
+                {post.disponible && (
+                  <span className="font-pixel text-[9px] px-1.5 py-0.5 bg-[#2E8B75] text-[#FBF8F1] border border-[var(--border-ink)]">
+                    CONTRATABLE
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                Categoría: <strong>{post.rol || 'Desarrollo'}</strong>
+              </p>
+            </div>
+          </div>
+
+          {/* Prestigio + Acciones rápidas */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onToggleGuardar(post.id)}
+              title={guardado ? 'Quitar de guardados' : 'Guardar publicación'}
+              className={`retro-btn-sm p-2 cursor-pointer ${
+                guardado
+                  ? 'bg-[#E6A13C] text-[#2B2638]'
+                  : 'bg-[var(--bg-inset)] text-[var(--text-main)]'
+              }`}
+            >
+              <Bookmark className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onCompartir(post)}
+              title="Compartir publicación"
+              className="retro-btn-sm bg-[var(--bg-inset)] text-[var(--text-main)] p-2 cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+            </button>
+            <div className="retro-inset px-3 py-1 text-right">
+              <span className="font-pixel text-[8px] text-[var(--text-muted)] block">
+                PRESTIGIO
+              </span>
+              <span className="font-pixel text-xs sm:text-sm text-[#E6A13C]">
+                {post.prestigio || 0} XP
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Contenido Principal */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h2 className="font-pixel text-sm sm:text-base leading-snug text-[var(--text-main)]">
+              {post.titulo}
+            </h2>
+            {safeUrl && (
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="retro-btn-sm bg-[#E6A13C] text-[#2B2638] px-3 py-1.5 font-pixel text-[10px] inline-flex items-center gap-1.5 shrink-0"
+              >
+                <span>PROBAR O DESCARGAR</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+          </div>
+
+          <p className="text-sm leading-relaxed whitespace-pre-line text-[var(--text-main)]">
+            {post.descripcion || post.codigo}
+          </p>
+
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {tags.map((tag, i) => (
+              <span
+                key={i}
+                className="font-mono-tech text-[11px] px-2 py-0.5 bg-[var(--bg-inset)] border border-[var(--border-ink)] text-[var(--text-main)]"
+              >
+                #{tag}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* Revisión Técnica Automática (enfoque general, sin centrar la marca en AWS) */}
+        {post.auditoria && (
+          <div className="retro-inset p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-pixel text-[10px] px-2 py-0.5 bg-[#5C4B8A] text-[#FBF8F1] border border-[var(--border-ink)] inline-flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-[#E6A13C]" />
+                  REVISIÓN TÉCNICA IA
+                </span>
+                <span className="font-pixel text-[9px] px-2 py-0.5 bg-[#E6A13C] text-[#2B2638] border border-[var(--border-ink)] inline-flex items-center gap-1">
+                  <Award className="w-3 h-3" />
+                  {post.auditoria.insignia || 'Constructor Verificado'}
+                </span>
+              </div>
+              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                {post.auditoria.diagnostico}
+              </p>
+            </div>
+
+            <div className="shrink-0 bg-[var(--bg-card)] border-2 border-[var(--border-ink)] px-3.5 py-2 text-center shadow-[2px_2px_0px_var(--shadow-ink)]">
+              <span className="font-pixel text-[9px] text-[var(--text-muted)] block">
+                PUNTUACIÓN
+              </span>
+              <span className="font-pixel text-base text-[#2E8B75]">
+                {post.auditoria.score}/100
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Barra de Reacciones y Comentarios */}
+        <div className="pt-3 border-t-2 border-[var(--border-ink)] flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            {REACTIONS.map(({ label, delta, criterio, icon: Icon, bg, text }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => onVotar(post.id, delta, criterio)}
+                style={{ backgroundColor: bg, color: text }}
+                className="retro-btn-sm px-2.5 py-1.5 font-pixel text-[9px] inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMostrarComentarios((prev) => !prev)}
+            className="retro-btn-sm bg-[var(--bg-inset)] text-[var(--text-main)] px-2.5 py-1.5 font-pixel text-[9px] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>COMENTAR ({comentarios.length})</span>
+          </button>
+        </div>
+
+        {/* Hilo de Comentarios */}
+        {mostrarComentarios && (
+          <div className="retro-inset p-3 space-y-2.5">
+            {comentarios.length > 0 ? (
+              <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                {comentarios.map((c) => (
+                  <div
+                    key={c.id}
+                    className="bg-[var(--bg-card)] border border-[var(--border-ink)] p-2.5 flex items-start gap-2.5"
+                  >
+                    <PixelAvatar name={c.autor} size={28} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onAbrirPerfil(c.autor)}
+                          className="font-pixel text-[10px] text-[var(--text-main)] hover:underline cursor-pointer"
+                        >
+                          {c.autor}
+                        </button>
+                        <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
+                          {c.fecha}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[var(--text-main)] mt-0.5 break-words">
+                        {c.texto}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-[var(--text-muted)]">
+                Aún no hay comentarios. ¡Sé el primero en opinar sobre este trabajo!
+              </p>
+            )}
+
+            <form onSubmit={handleSubmitComment} className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                required
+                value={textoComentario}
+                onChange={(e) => setTextoComentario(e.target.value)}
+                placeholder={`Comentar como ${miUsuarioNombre}...`}
+                className="flex-1 bg-[var(--bg-card)] border-2 border-[var(--border-ink)] px-2.5 py-1.5 text-xs text-[var(--text-main)] placeholder:text-[var(--text-muted)] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="retro-btn-sm bg-[#313E5E] text-[#FBF8F1] px-3 py-1.5 font-pixel text-[9px] inline-flex items-center justify-center gap-1 cursor-pointer shrink-0"
+              >
+                <Send className="w-3 h-3" />
+                PUBLICAR
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+    </RetroWindow>
+  );
+});
+
+export default SocialPostCard;
