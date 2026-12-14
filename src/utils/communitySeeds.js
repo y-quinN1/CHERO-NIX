@@ -134,14 +134,33 @@ export function normalizeCommunityPost(raw) {
   });
 
   let auditoria = evaluacionLocal;
-  if (esSeed && raw.auditoria && typeof raw.auditoria === 'object' && !Array.isArray(raw.auditoria)) {
+  if (raw.auditoria && typeof raw.auditoria === 'object' && !Array.isArray(raw.auditoria)) {
     const rawScore = Number(raw.auditoria.score);
-    auditoria = {
-      score: Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : evaluacionLocal.score,
-      insignia: toSafeString(raw.auditoria.insignia, evaluacionLocal.insignia, 60) || evaluacionLocal.insignia,
-      estado: toSafeString(raw.auditoria.estado, evaluacionLocal.estado, 40),
-      diagnostico: toSafeString(raw.auditoria.diagnostico, evaluacionLocal.diagnostico, 500),
-    };
+    const rawDiag = toSafeString(raw.auditoria.diagnostico, '', 500);
+    // Detectar si provino del fallback genérico antiguo (score 88 fijo cuando fallaba Bedrock)
+    const esFallbackGenerico =
+      !esSeed &&
+      rawScore === 88 &&
+      rawDiag.includes('Proyecto funcional con stack moderno y listo para despliegue');
+
+    // Si el texto tiene contenido mínimo real y Bedrock devolvió un diagnóstico genuino, respetamos la respuesta de Amazon Bedrock
+    if (esSeed || (!esFallbackGenerico && evaluacionLocal.score >= 35 && rawDiag.length >= 15)) {
+      const score = Number.isFinite(rawScore)
+        ? Math.max(1, Math.min(100, Math.round(rawScore)))
+        : evaluacionLocal.score;
+      auditoria = {
+        score,
+        insignia:
+          toSafeString(raw.auditoria.insignia, evaluacionLocal.insignia, 60) ||
+          evaluacionLocal.insignia,
+        estado: toSafeString(
+          raw.auditoria.estado,
+          score >= 65 ? 'LISTA BLANCA' : 'CUARENTENA',
+          40
+        ),
+        diagnostico: rawDiag || evaluacionLocal.diagnostico,
+      };
+    }
   }
 
   const prestigioNum = Number(raw.prestigio);

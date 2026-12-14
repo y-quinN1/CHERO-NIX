@@ -39,17 +39,20 @@ CHERO-NIX emplea una arquitectura **100% Serverless orientada a eventos** para e
 flowchart LR
     U["Navegador / Desarrollador\n(Modo Día & Noche 16-Bit)"]
     AMP["AWS Amplify\nHosting SPA (React 19 + Vite)"]
-    LMB["AWS Lambda\n(Function URL Serverless)\nValidación + Motor Revisión IA"]
+    LMB["AWS Lambda (Python 3.12)\nFunction URL + Sanitización"]
+    BDK["Amazon Bedrock\nAmazon Nova Micro (Converse API)\nAuditoría Técnica IA"]
     DDB[("Amazon DynamoDB\nTabla: DevsocialPosting\nPublicaciones, Auditoría y Prestigio")]
 
     U -->|HTTPS| AMP
     U -->|GET / POST JSON| LMB
-    LMB -->|Evaluación técnica + PutItem / Scan / UpdateItem| DDB
+    LMB <-->|bedrock.converse| BDK
+    LMB -->|PutItem / Scan / UpdateItem / DeleteItem| DDB
 ```
 
 ### Servicios de AWS utilizados
-- **AWS Lambda (Function URL — código fuente en [`aws/lambda-auditor.mjs`](./aws/lambda-auditor.mjs)):** expone el endpoint HTTPS serverless que recibe nuevas publicaciones (`accion: "crear"`), ejecuta la lógica de auditoría técnica automatizada, valida longitudes/URLs y calcula en servidor los votos de prestigio según `criterio` (ignorando `delta` arbitrario del cliente).
-- **Amazon DynamoDB (`DevsocialPosting`):** almacena de forma persistente, rápida y sin servidores cada proyecto publicado, su stack tecnológico, el puntaje/diagnóstico de auditoría IA y el prestigio acumulado.
+- **Amazon Bedrock (`us.amazon.nova-micro-v1:0` vía `Converse API`):** evalúa con IA generativa cada proyecto publicado usando delimitación XML anti-*prompt injection* (`<proyecto></proyecto>`), generando diagnóstico técnico, insignia y puntaje `1–100`.
+- **AWS Lambda (Python 3.12 + Function URL — código fuente en [`aws/lambda_function.py`](./aws/lambda_function.py)):** sanitiza entradas, filtra textos vacíos antes de invocar Bedrock, calcula en servidor los votos de prestigio según `criterio` y gestiona creación/eliminación segura de publicaciones.
+- **Amazon DynamoDB (`DevsocialPosting`):** almacena de forma persistente, rápida y sin servidores cada proyecto publicado, su stack tecnológico, el diagnóstico de Amazon Bedrock y el prestigio acumulado.
 - **AWS Amplify (Hosting Frontend + cabeceras en [`customHttp.yml`](./customHttp.yml)):** distribución continua de la SPA compilada con Vite desde GitHub con soporte de rutas cliente (`_redirects`) y cabeceras HTTP de seguridad.
 
 ---

@@ -332,7 +332,7 @@ const SocialPostCard = React.memo(function SocialPostCard({
                   />
                 </div>
                 <p className="font-mono-tech text-[10px] text-[var(--text-muted)]">
-                  Motor serverless AWS Lambda · Evalúa arquitectura, stack, seguridad y claridad técnica (≥80 pts acredita retos).
+                  Auditado en AWS Lambda + Amazon Bedrock (Nova Micro) · Evalúa arquitectura, stack y claridad técnica (≥80 pts acredita retos).
                 </p>
               </div>
             </div>
