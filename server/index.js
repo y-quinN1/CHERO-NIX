@@ -422,10 +422,11 @@ export function createApp({ dataDir, allowDevReset = false } = {}) {
     });
 
     const payload = { ...generic };
-    if (allowDevReset || process.env.ALLOW_DEV_RESET === 'true') {
+    const isProduction = process.env.NODE_ENV === 'production';
+    if (!isProduction && (allowDevReset || process.env.ALLOW_DEV_RESET === 'true')) {
       payload.devResetToken = token;
       payload.message =
-        'Recuperación en modo desarrollo: usa el token devResetToken en /recuperar-password.';
+        'Recuperación en modo desarrollo: usa el token temporal en /recuperar-password.';
     }
     return res.json(payload);
   });

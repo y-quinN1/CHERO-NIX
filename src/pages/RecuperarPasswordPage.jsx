@@ -17,8 +17,12 @@ export default function RecuperarPasswordPage() {
     try {
       const data = await api('/api/auth/recover', { method: 'POST', body: { email } });
       setMessage(data.message);
-      setDevToken(data.devResetToken || '');
-      if (data.devResetToken) setToken(data.devResetToken);
+      if (import.meta.env.DEV && data.devResetToken) {
+        setDevToken(data.devResetToken);
+        setToken(data.devResetToken);
+      } else {
+        setDevToken('');
+      }
     } catch (err) {
       setError(err.message);
     }
@@ -38,7 +42,7 @@ export default function RecuperarPasswordPage() {
   return (
     <AuthShell
       title="RECUPERAR CONTRASEÑA"
-      subtitle="El servidor no revela si el correo existe. En desarrollo puede devolver un token temporal."
+      subtitle="Ingresa el correo de tu cuenta y sigue las instrucciones que te enviaremos."
       footer={
         <p className="text-center text-xs mt-4">
           <Link to="/login" className="underline text-[var(--text-muted)]">
@@ -56,9 +60,9 @@ export default function RecuperarPasswordPage() {
         </button>
       </form>
 
-      {devToken ? (
+      {import.meta.env.DEV && devToken ? (
         <p className="text-[11px] retro-inset p-2">
-          Token de desarrollo (ALLOW_DEV_RESET): <span className="font-mono-tech break-all">{devToken}</span>
+          Token de desarrollo: <span className="font-mono-tech break-all">{devToken}</span>
         </p>
       ) : null}
 

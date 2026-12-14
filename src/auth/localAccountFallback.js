@@ -375,36 +375,16 @@ export async function handleLocalApiFallback(path, { method = 'GET', body } = {}
   }
 
   // POST /api/auth/recover & /api/auth/reset
+  // En modo sandbox local nunca generamos ni exponemos tokens de recuperación para cuentas sin validar por correo.
   if (cleanPath === '/api/auth/recover' && upperMethod === 'POST') {
-    const email = String(body?.email || '').trim().toLowerCase();
-    const found = state.users.find((u) => u.accountType === 'real' && u.email === email);
-    const token = `demo-reset-${Date.now().toString(36)}`;
-    if (found) {
-      found.resetToken = token;
-      writeState(state);
-    }
     return {
       ok: true,
-      devResetToken: found ? token : undefined,
-      message: found
-        ? 'Modo sandbox: usa el token temporal generado abajo para restablecer tu contraseña.'
-        : 'Si el correo está registrado en este navegador, se generó un código de recuperación.',
+      message: 'Si el correo está registrado, recibirás las instrucciones de recuperación.',
     };
   }
 
   if (cleanPath === '/api/auth/reset' && upperMethod === 'POST') {
-    const token = String(body?.token || '').trim();
-    const password = String(body?.password || '');
-    if (!token || password.length < 8) {
-      throw makeError('Ingresa un token válido y una contraseña de al menos 8 caracteres.');
-    }
-    const found = state.users.find((u) => u.resetToken && u.resetToken === token);
-    if (!found) throw makeError('El token no es válido o expiró.');
-    found.passwordHash = await hashSandboxPassword(password);
-    delete found.password;
-    delete found.resetToken;
-    writeState(state);
-    return { ok: true, message: 'Contraseña actualizada. Ya puedes iniciar sesión.' };
+    throw makeError('El enlace o código de recuperación no es válido o expiró.', 400);
   }
 
   // GET /api/profiles/:username
