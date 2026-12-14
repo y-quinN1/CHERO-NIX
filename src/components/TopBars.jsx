@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Search,
   Sun,
   Moon,
-  Gamepad2,
   Home,
   FolderGit2,
   Users,
@@ -18,6 +17,7 @@ import {
   User,
 } from 'lucide-react';
 import PixelAvatar from './PixelAvatar';
+import BrandLogo from './BrandLogo';
 
 const NAV_PAGES = [
   { id: 'mi-perfil', label: 'Mi perfil', icon: User },
@@ -43,6 +43,7 @@ const TopBars = React.memo(function TopBars({
 }) {
   const [mostrarNotif, setMostrarNotif] = useState(false);
   const [localBusqueda, setLocalBusqueda] = useState(busqueda || '');
+  const notifRef = useRef(null);
   const sinLeer = notificaciones.filter((n) => !n.leida).length;
 
   useEffect(() => {
@@ -51,6 +52,24 @@ const TopBars = React.memo(function TopBars({
     }, 260);
     return () => clearTimeout(timer);
   }, [localBusqueda, setBusqueda]);
+
+  useEffect(() => {
+    if (!mostrarNotif) return undefined;
+    const handlePointerDown = (event) => {
+      if (notifRef.current && !notifRef.current.contains(event.target)) {
+        setMostrarNotif(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setMostrarNotif(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mostrarNotif]);
 
   const toggleNotif = () => {
     const next = !mostrarNotif;
@@ -62,18 +81,16 @@ const TopBars = React.memo(function TopBars({
 
   return (
     <div className="sticky top-0 z-30">
-      {/* Navbar Social Principal (#313E5E) */}
       <header className="bg-[#313E5E] text-[#FBF8F1] border-b-2 border-[var(--border-ink)] shadow-[0_3px_0px_var(--shadow-ink)]">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        {/* FILA 1: Logo izquierda · Buscador centro · Acciones de cuenta derecha */}
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5 sm:gap-4">
           {/* Logo CHERO-NIX */}
           <button
             type="button"
             onClick={() => onNavegar('muro')}
-            className="flex items-center gap-2.5 text-left cursor-pointer group shrink-0"
+            className="flex items-center gap-2.5 text-left cursor-pointer group shrink-0 order-1"
           >
-            <div className="w-10 h-10 bg-[#E6A13C] border-2 border-[#2B2638] shadow-[2px_2px_0px_#2B2638] flex items-center justify-center transition-transform group-hover:-translate-y-0.5">
-              <Gamepad2 className="w-5 h-5 text-[#2B2638]" />
-            </div>
+            <BrandLogo className="w-10 h-10 sm:w-11 sm:h-11 border-2 border-[#2B2638] shadow-[2px_2px_0px_#2B2638] bg-[#1D1A29] transition-transform group-hover:-translate-y-0.5" />
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="font-pixel text-sm sm:text-base tracking-wider text-[#FBF8F1]">
@@ -83,14 +100,14 @@ const TopBars = React.memo(function TopBars({
                   16-BIT
                 </span>
               </div>
-              <p className="text-[11px] text-[#EDE5D5]/85 font-medium">
+              <p className="hidden sm:block text-[11px] text-[#EDE5D5]/85 font-medium">
                 Red Social para Programadores
               </p>
             </div>
           </button>
 
-          {/* Buscador Social en tiempo real */}
-          <div className="flex-1 min-w-[180px] max-w-sm xl:max-w-[240px] 2xl:max-w-sm order-3 xl:order-2">
+          {/* Buscador flexible centrado */}
+          <div className="w-full md:w-auto md:flex-1 md:max-w-md md:mx-auto order-3 md:order-2">
             <div className="relative flex items-center bg-[#FBF8F1] text-[#2B2638] border-2 border-[#2B2638] shadow-[2px_2px_0px_#0F0E17]">
               <Search className="w-4 h-4 ml-2.5 text-[#5C4B8A] shrink-0" />
               <input
@@ -107,7 +124,7 @@ const TopBars = React.memo(function TopBars({
                     setLocalBusqueda('');
                     setBusqueda('');
                   }}
-                  className="font-pixel text-[9px] px-2 py-1 text-[#D95B43] hover:underline cursor-pointer"
+                  className="font-pixel text-[9px] px-2 py-1 text-[#D95B43] hover:underline cursor-pointer shrink-0"
                 >
                   LIMPIAR
                 </button>
@@ -115,36 +132,14 @@ const TopBars = React.memo(function TopBars({
             </div>
           </div>
 
-          {/* Navegación Multipágina */}
-          <nav className="flex flex-wrap items-center gap-1.5 order-4 xl:order-3 w-full xl:w-auto justify-start xl:justify-center">
-            {NAV_PAGES.map(({ id, label, icon: Icon }) => {
-              const active = paginaActual === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => onNavegar(id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`retro-btn-sm px-2.5 py-1.5 font-pixel text-[10px] inline-flex items-center gap-1.5 cursor-pointer ${
-                    active
-                      ? 'bg-[#E6A13C] text-[#2B2638]'
-                      : 'bg-[#FBF8F1] text-[#2B2638]'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Acciones Sociales: Notificaciones, Mi Perfil, Día/Noche */}
-          <div className="flex items-center gap-2 order-2 xl:order-4 relative">
-            <div>
+          {/* Acciones de cuenta a la derecha: Notificaciones, Sesión, Día/Noche */}
+          <div className="flex items-center gap-2 shrink-0 order-2 md:order-3">
+            <div ref={notifRef} className="relative">
               <button
                 type="button"
                 onClick={toggleNotif}
                 aria-label="Ver notificaciones"
+                aria-expanded={mostrarNotif}
                 className="retro-btn-sm relative bg-[#5C4B8A] text-[#FBF8F1] p-1.5 cursor-pointer"
               >
                 <Bell className="w-4 h-4" />
@@ -156,7 +151,7 @@ const TopBars = React.memo(function TopBars({
               </button>
 
               {mostrarNotif && (
-                <div className="retro-window absolute right-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-24px)] z-50 overflow-hidden">
+                <div className="retro-window fixed left-3 right-3 top-20 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 max-w-[calc(100vw-1.5rem)] z-50 overflow-hidden">
                   <div className="bg-[#313E5E] text-[#FBF8F1] px-3 py-2 border-b-2 border-[var(--border-ink)] flex items-center justify-between">
                     <span className="font-pixel text-[10px]">NOTIFICACIONES</span>
                     <button
@@ -167,7 +162,7 @@ const TopBars = React.memo(function TopBars({
                       CERRAR
                     </button>
                   </div>
-                  <div className="max-h-64 overflow-y-auto divide-y-2 divide-[var(--border-ink)]">
+                  <div className="max-h-64 overflow-y-auto divide-y-2 divide-[var(--border-ink)] bg-[var(--bg-card)]">
                     {notificaciones.length === 0 ? (
                       <p className="p-3 text-xs text-[var(--text-muted)]">
                         Sin avisos recientes. ¡Interactúa en el muro!
@@ -177,7 +172,9 @@ const TopBars = React.memo(function TopBars({
                         <div key={n.id} className="p-2.5 text-xs flex items-start gap-2">
                           <Check className="w-3.5 h-3.5 text-[#2E8B75] shrink-0 mt-0.5" />
                           <div className="min-w-0">
-                            <p className="text-[var(--text-main)] leading-snug">{n.texto}</p>
+                            <p className="text-[var(--text-main)] leading-snug break-words">
+                              {n.texto}
+                            </p>
                             <span className="font-mono-tech text-[10px] text-[var(--text-muted)]">
                               {n.hora}
                             </span>
@@ -231,7 +228,7 @@ const TopBars = React.memo(function TopBars({
             ) : (
               <Link
                 to="/login"
-                className="retro-btn-sm px-2 py-1 bg-[#E6A13C] text-[#2B2638] font-pixel text-[9px] inline-flex items-center gap-1"
+                className="retro-btn-sm px-2.5 py-1.5 bg-[#E6A13C] text-[#2B2638] font-pixel text-[9px] inline-flex items-center gap-1"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 ENTRAR
@@ -247,16 +244,44 @@ const TopBars = React.memo(function TopBars({
               {theme === 'day' ? (
                 <>
                   <Moon className="w-3.5 h-3.5 text-[#5C4B8A]" />
-                  <span className="hidden md:inline">Noche</span>
+                  <span className="hidden sm:inline">Noche</span>
                 </>
               ) : (
                 <>
                   <Sun className="w-3.5 h-3.5 text-[#D95B43]" />
-                  <span className="hidden md:inline">Día</span>
+                  <span className="hidden sm:inline">Día</span>
                 </>
               )}
             </button>
           </div>
+        </div>
+
+        {/* FILA 2: Barra dedicada de navegación multipágina */}
+        <div className="border-t border-[#FBF8F1]/15 bg-[#28334E]">
+          <nav
+            aria-label="Navegación principal"
+            className="max-w-[1440px] mx-auto px-3 sm:px-5 py-2 flex items-center gap-1.5 overflow-x-auto sm:flex-wrap"
+          >
+            {NAV_PAGES.map(({ id, label, icon: Icon }) => {
+              const active = paginaActual === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => onNavegar(id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`retro-btn-sm px-2.5 py-1.5 font-pixel text-[10px] inline-flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                    active
+                      ? 'bg-[#E6A13C] text-[#2B2638]'
+                      : 'bg-[#FBF8F1] text-[#2B2638]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </nav>
         </div>
       </header>
     </div>

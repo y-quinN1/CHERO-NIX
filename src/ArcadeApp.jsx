@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { CheckCircle2 } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import TopBars from './components/TopBars';
+import BrandLogo from './components/BrandLogo';
 import MuroPage from './pages/MuroPage';
 import ProyectosPage from './pages/ProyectosPage';
 import ComunidadPage from './pages/ComunidadPage';
@@ -877,8 +878,9 @@ export default function ArcadeApp() {
         {/* Pie de página retro */}
         <footer className="border-t-2 border-[var(--border-ink)] bg-[var(--bg-card)] px-4 py-3 mt-6">
           <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-            <span className="font-pixel text-[10px] text-[var(--text-main)]">
-              CHERO-NIX // COMUNIDAD DE DESARROLLO DE SOFTWARE
+            <span className="font-pixel text-[10px] text-[var(--text-main)] inline-flex items-center gap-2">
+              <BrandLogo className="w-7 h-7 border border-[var(--border-ink)] bg-[#1D1A29]" />
+              <span>CHERO-NIX // COMUNIDAD DE DESARROLLO DE SOFTWARE</span>
             </span>
             <span>
               Portafolio interactivo, debates técnicos y reputación gamificada para programadores.

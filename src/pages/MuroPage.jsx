@@ -9,7 +9,6 @@ import {
   UserPlus,
   ArrowRight,
   Sparkles,
-  Gamepad2,
   X,
   WifiOff,
   RefreshCw,
@@ -18,6 +17,7 @@ import RetroWindow from '../components/RetroWindow';
 import PixelAvatar from '../components/PixelAvatar';
 import SocialPostCard from '../components/SocialPostCard';
 import PostComposer from '../components/PostComposer';
+import BrandLogo from '../components/BrandLogo';
 
 const EMPTY_COMMENTS = [];
 
@@ -88,10 +88,13 @@ export default function MuroPage({
             </button>
           </div>
           <div className="p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[var(--bg-card)]">
-            <p className="text-xs sm:text-sm text-[var(--text-main)] leading-relaxed max-w-3xl">
-              <strong>CHERO-NIX:</strong> tu portafolio de ingeniería validado con código real. Publica proyectos, recibe{' '}
-              <strong className="text-[#5C4B8A]">auditoría técnica automática en AWS Lambda</strong>, desbloquea retos sin farmeo y escala en el Salón de la Fama.
-            </p>
+            <div className="flex items-start sm:items-center gap-3 max-w-3xl">
+              <BrandLogo className="w-7 h-7 border border-[var(--border-ink)] bg-[#1D1A29] mt-0.5 sm:mt-0" />
+              <p className="text-xs sm:text-sm text-[var(--text-main)] leading-relaxed">
+                <strong>CHERO-NIX:</strong> tu portafolio de ingeniería validado con código real. Publica proyectos, recibe{' '}
+                <strong className="text-[#5C4B8A]">auditoría técnica automática en AWS Lambda</strong>, desbloquea retos sin farmeo y escala en el Salón de la Fama.
+              </p>
+            </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {sessionUser ? (
                 <button
@@ -99,7 +102,6 @@ export default function MuroPage({
                   onClick={() => onNavegar('mi-perfil')}
                   className="retro-btn-sm bg-[#2E8B75] text-[#FBF8F1] px-3 py-1.5 font-pixel text-[9px] inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Gamepad2 className="w-3.5 h-3.5" />
                   IR A MI PERFIL ({sessionUser.username})
                 </button>
               ) : (
@@ -107,7 +109,6 @@ export default function MuroPage({
                   to="/demo"
                   className="retro-btn-sm bg-[#2E8B75] text-[#FBF8F1] px-3 py-1.5 font-pixel text-[9px] inline-flex items-center gap-1.5"
                 >
-                  <Gamepad2 className="w-3.5 h-3.5" />
                   PROBAR CUENTA DEMO
                 </Link>
               )}
@@ -148,8 +149,8 @@ export default function MuroPage({
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      {/* COLUMNA CENTRAL SOCIAL (8 cols) */}
-      <div className="lg:col-span-8 space-y-5">
+      {/* COLUMNA CENTRAL SOCIAL (8 cols, centrada si no hubiera barra lateral) */}
+      <div className={rankingDevs.length > 0 ? 'lg:col-span-8 space-y-5 min-w-0' : 'lg:col-span-12 max-w-4xl w-full mx-auto space-y-5 min-w-0'}>
         {/* TIRA DE DESTACADOS / PROGRAMADORES ACTIVOS */}
         {rankingDevs.length > 0 && (
           <RetroWindow
@@ -268,8 +269,9 @@ export default function MuroPage({
         )}
       </div>
 
-      {/* COLUMNA DERECHA SOCIAL (4 cols) */}
-      <aside className="lg:col-span-4 space-y-5 dp-anim-left" style={{ animationDelay: '140ms' }}>
+      {/* COLUMNA DERECHA SOCIAL (4 cols, sticky para acompañar el scroll sin dejar vacío) */}
+      {rankingDevs.length > 0 && (
+      <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-32 lg:self-start">
         {/* CONECTADOS AHORA */}
         <RetroWindow
           title="PROGRAMADORES EN LÍNEA"
@@ -281,7 +283,7 @@ export default function MuroPage({
             </span>
           }
         >
-          <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
             {rankingDevs.slice(0, 12).map((dev) => {
               const siguiendo = !!seguidos[dev.autor];
               const stack = (dev.proyectos[0]?.stack || dev.rol || 'Software')
@@ -408,6 +410,7 @@ export default function MuroPage({
           </div>
         </RetroWindow>
       </aside>
+      )}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import React from 'react';
-import { Gamepad2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import BrandLogo from './BrandLogo';
 
 export default function AuthShell({ title, subtitle, children, footer }) {
   return (
@@ -10,9 +10,7 @@ export default function AuthShell({ title, subtitle, children, footer }) {
         <header className="bg-[#313E5E] text-[#FBF8F1] border-b-2 border-[var(--border-ink)] shadow-[0_3px_0px_var(--shadow-ink)]">
           <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
             <Link to="/" className="flex items-center gap-2.5">
-              <div className="w-10 h-10 bg-[#E6A13C] border-2 border-[#2B2638] shadow-[2px_2px_0px_#2B2638] flex items-center justify-center">
-                <Gamepad2 className="w-5 h-5 text-[#2B2638]" />
-              </div>
+              <BrandLogo className="w-12 h-12 border-2 border-[#2B2638] shadow-[2px_2px_0px_#2B2638] bg-[#1D1A29]" />
               <div>
                 <p className="font-pixel text-sm tracking-wider">CHERO-NIX</p>
                 <p className="text-[11px] text-[#EDE5D5]/85">Cabina de acceso // autenticación</p>
