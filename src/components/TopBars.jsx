@@ -96,9 +96,6 @@ const TopBars = React.memo(function TopBars({
                 <span className="font-pixel text-sm sm:text-base tracking-wider text-[#FBF8F1]">
                   CHERO-NIX
                 </span>
-                <span className="font-pixel text-[8px] px-1.5 py-0.5 bg-[#2E8B75] text-[#FBF8F1] border border-[#2B2638]">
-                  16-BIT
-                </span>
               </div>
               <p className="hidden sm:block text-[11px] text-[#EDE5D5]/85 font-medium">
                 Red Social para Programadores

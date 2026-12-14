@@ -75,7 +75,7 @@ export default function MuroPage({
           <div className="bg-[#313E5E] text-[#FBF8F1] px-3.5 py-2 border-b-2 border-[var(--border-ink)] flex items-center justify-between gap-2">
             <span className="font-pixel text-[10px] inline-flex items-center gap-1.5 text-[#E6A13C]">
               <Sparkles className="w-3.5 h-3.5" />
-              BIENVENIDO A CHERO-NIX // PORTAFOLIO DEV VALIDADO POR IA EN AWS
+              BIENVENIDO A CHERO-NIX
             </span>
             <button
               type="button"
@@ -88,11 +88,10 @@ export default function MuroPage({
             </button>
           </div>
           <div className="p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[var(--bg-card)]">
-            <div className="flex items-start sm:items-center gap-3 max-w-3xl">
-              <BrandLogo className="w-7 h-7 border border-[var(--border-ink)] bg-[#1D1A29] mt-0.5 sm:mt-0" />
-              <p className="text-xs sm:text-sm text-[var(--text-main)] leading-relaxed">
-                <strong>CHERO-NIX:</strong> tu portafolio de ingeniería validado con código real. Publica proyectos, recibe{' '}
-                <strong className="text-[#5C4B8A]">auditoría técnica automática en AWS Lambda</strong>, desbloquea retos sin farmeo y escala en el Salón de la Fama.
+            <div className="flex items-center gap-3 max-w-2xl">
+              <BrandLogo className="w-7 h-7 border border-[var(--border-ink)] bg-[#1D1A29]" />
+              <p className="text-xs sm:text-sm text-[var(--text-main)]">
+                Comparte lo que estás construyendo, explora proyectos de la comunidad y sube de nivel con tus aportes.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
