@@ -268,9 +268,9 @@ export default function MuroPage({
         )}
       </div>
 
-      {/* COLUMNA DERECHA SOCIAL (4 cols, sticky para acompañar el scroll sin dejar vacío) */}
+      {/* COLUMNA DERECHA SOCIAL (4 cols, scroll natural con la página) */}
       {rankingDevs.length > 0 && (
-      <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-32 lg:self-start">
+      <aside className="lg:col-span-4 space-y-5">
         {/* CONECTADOS AHORA */}
         <RetroWindow
           title="PROGRAMADORES EN LÍNEA"
@@ -282,7 +282,7 @@ export default function MuroPage({
             </span>
           }
         >
-          <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
             {rankingDevs.slice(0, 12).map((dev) => {
               const siguiendo = !!seguidos[dev.autor];
               const stack = (dev.proyectos[0]?.stack || dev.rol || 'Software')
@@ -326,9 +326,9 @@ export default function MuroPage({
           </div>
         </RetroWindow>
 
-        {/* ENCUESTA DE LA COMUNIDAD */}
+        {/* ENCUESTA EN VIVO */}
         <RetroWindow
-          title="ENCUESTA DE LA COMUNIDAD"
+          title="ENCUESTA EN VIVO"
           headerBg="#5C4B8A"
           rightSlot={
             <span className="font-pixel text-[9px] px-1.5 py-0.5 bg-[#E6A13C] text-[#2B2638] border border-[#2B2638]">
@@ -376,7 +376,15 @@ export default function MuroPage({
         </RetroWindow>
 
         {/* PODIO RÁPIDO */}
-        <RetroWindow title="LÍDERES DE LA SEMANA" headerBg="#313E5E">
+        <RetroWindow
+          title="LÍDERES DE LA SEMANA"
+          headerBg="#313E5E"
+          rightSlot={
+            <span className="font-pixel text-[8px] px-1.5 py-0.5 bg-[#2E8B75] text-[#FBF8F1] border border-[#2B2638]">
+              EN VIVO
+            </span>
+          }
+        >
           <div className="space-y-2">
             {rankingDevs.slice(0, 3).map((dev, idx) => (
               <button

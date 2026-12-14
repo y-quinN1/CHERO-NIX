@@ -26,12 +26,12 @@ export default function RetroWindow({
             <span className="w-2.5 h-2.5 bg-[#E6A13C] border border-[#2B2638] inline-block" />
             <span className="w-2.5 h-2.5 bg-[#2E8B75] border border-[#2B2638] inline-block" />
           </span>
-          <span className="font-pixel text-[11px] sm:text-xs tracking-wide uppercase truncate">
+          <span className="font-pixel text-[10px] sm:text-[11px] tracking-wide uppercase truncate">
             {title}
           </span>
         </div>
 
-        <div className="flex-1 h-2.5 retro-titlebar-stripes opacity-55 hidden sm:block mx-2" />
+        <div className="flex-1 min-w-0 h-2.5 retro-titlebar-stripes opacity-55 hidden md:block mx-2" />
 
         {rightSlot && <div className="shrink-0">{rightSlot}</div>}
       </header>

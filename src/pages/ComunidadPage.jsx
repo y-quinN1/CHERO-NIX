@@ -291,7 +291,7 @@ export default function ComunidadPage({
           </div>
 
           {/* Lateral derecho de Encuesta */}
-          <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-32 lg:self-start">
+          <div className="lg:col-span-4 space-y-5">
             <RetroWindow
               title="ENCUESTA EN VIVO"
               headerBg="#E6A13C"

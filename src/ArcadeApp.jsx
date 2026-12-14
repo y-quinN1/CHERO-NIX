@@ -572,13 +572,39 @@ export default function ArcadeApp() {
     agregarNotificacion(`Enviaste una propuesta laboral a ${destinatario}.`);
   };
 
+  const usuarioAutorActual = sessionUser?.username || aliasUsuario || 'Jugador_Dev';
+
+  const evaluacionRetos = useMemo(
+    () =>
+      evaluarRetosUsuario({
+        posts,
+        comentariosPorPost,
+        usuarioAutor: usuarioAutorActual,
+      }),
+    [posts, comentariosPorPost, usuarioAutorActual]
+  );
+
+  const retosCompletados = useMemo(() => {
+    const mapa = {};
+    evaluacionRetos.forEach((r) => {
+      if (r.completado) mapa[r.id] = true;
+    });
+    return mapa;
+  }, [evaluacionRetos]);
+
+  const xpRetos = useMemo(
+    () => evaluacionRetos.reduce((acc, r) => acc + (r.completado ? r.xp : 0), 0),
+    [evaluacionRetos]
+  );
+
   const rankingDevs = useMemo(() => {
     const mapa = {};
     posts.forEach((p) => {
-      const nombre = p.autor || 'Programador';
-      if (!mapa[nombre]) {
-        mapa[nombre] = {
-          autor: nombre,
+      const nombreVisible = (p.autor || 'Programador').trim() || 'Programador';
+      const key = nombreVisible.toLowerCase();
+      if (!mapa[key]) {
+        mapa[key] = {
+          autor: nombreVisible,
           rol: p.rol || 'Desarrollo de Software',
           disponible: p.disponible ?? true,
           xp: 0,
@@ -586,12 +612,32 @@ export default function ArcadeApp() {
           insignias: [],
         };
       }
-      mapa[nombre].xp += Number(p.prestigio || 0);
-      mapa[nombre].proyectos.push(p);
-      if (p.auditoria?.insignia) mapa[nombre].insignias.push(p.auditoria.insignia);
+      mapa[key].xp += Number(p.prestigio || 0);
+      mapa[key].proyectos.push(p);
+      if (p.auditoria?.insignia && !mapa[key].insignias.includes(p.auditoria.insignia)) {
+        mapa[key].insignias.push(p.auditoria.insignia);
+      }
     });
+
+    // Sumar también la XP de retos semanales verificados del usuario activo para que el ranking suba en vivo
+    const activeKey = usuarioAutorActual.trim().toLowerCase();
+    if (activeKey && xpRetos > 0) {
+      if (mapa[activeKey]) {
+        mapa[activeKey].xp += xpRetos;
+      } else {
+        mapa[activeKey] = {
+          autor: usuarioAutorActual.trim(),
+          rol: guestProfile.specialties?.[0] || 'Desarrollo de Software',
+          disponible: guestProfile.availability !== 'ocupado',
+          xp: xpRetos,
+          proyectos: [],
+          insignias: [],
+        };
+      }
+    }
+
     return Object.values(mapa).sort((a, b) => b.xp - a.xp);
-  }, [posts]);
+  }, [posts, usuarioAutorActual, xpRetos, guestProfile.specialties, guestProfile.availability]);
 
   const categoriasDisponibles = useMemo(() => {
     const set = new Set(['Todos']);
@@ -618,31 +664,6 @@ export default function ArcadeApp() {
   const postsGuardados = useMemo(
     () => posts.filter((p) => guardados.includes(p.id)),
     [posts, guardados]
-  );
-
-  const usuarioAutorActual = sessionUser?.username || aliasUsuario || 'Jugador_Dev';
-
-  const evaluacionRetos = useMemo(
-    () =>
-      evaluarRetosUsuario({
-        posts,
-        comentariosPorPost,
-        usuarioAutor: usuarioAutorActual,
-      }),
-    [posts, comentariosPorPost, usuarioAutorActual]
-  );
-
-  const retosCompletados = useMemo(() => {
-    const mapa = {};
-    evaluacionRetos.forEach((r) => {
-      if (r.completado) mapa[r.id] = true;
-    });
-    return mapa;
-  }, [evaluacionRetos]);
-
-  const xpRetos = useMemo(
-    () => evaluacionRetos.reduce((acc, r) => acc + (r.completado ? r.xp : 0), 0),
-    [evaluacionRetos]
   );
 
   useEffect(() => {
@@ -673,15 +694,16 @@ export default function ArcadeApp() {
 
   const miUsuario = useMemo(() => {
     if (sessionUser) {
+      const enRanking = rankingDevs.find(
+        (d) => d.autor.toLowerCase() === sessionUser.username.toLowerCase()
+      );
       return {
         autor: sessionUser.username,
         rol: sessionUser.specialties?.[0] || 'Desarrollo de Software',
         disponible: sessionUser.availability !== 'ocupado',
-        xp: (sessionUser.xp || 0) + xpRetos,
-        proyectos:
-          rankingDevs.find((d) => d.autor.toLowerCase() === sessionUser.username.toLowerCase())
-            ?.proyectos || [],
-        insignias: [],
+        xp: Math.max((sessionUser.xp || 0) + xpRetos, enRanking?.xp || 0),
+        proyectos: enRanking?.proyectos || [],
+        insignias: enRanking?.insignias || [],
         account: sessionUser,
       };
     }
@@ -691,7 +713,7 @@ export default function ArcadeApp() {
     if (existente) {
       return {
         ...existente,
-        xp: (existente.xp || 0) + xpRetos,
+        xp: existente.xp || 0,
         rol: guestProfile.specialties?.[0] || existente.rol,
         disponible: guestProfile.availability !== 'ocupado',
       };
