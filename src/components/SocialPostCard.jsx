@@ -84,8 +84,17 @@ const SocialPostCard = React.memo(function SocialPostCard({
   const rawSafeUrl = sanitizeSafeUrl(post.url_descarga);
   const safeUrl = isMeaningfulProjectUrl(rawSafeUrl) ? rawSafeUrl : '';
   const esMio =
+    Boolean(post.creadoEnEsteNavegador) ||
     String(post.autor || '').trim().toLowerCase() ===
-    String(miUsuarioNombre || '').trim().toLowerCase();
+      String(miUsuarioNombre || '').trim().toLowerCase() ||
+    (() => {
+      try {
+        const misIds = JSON.parse(localStorage.getItem('cheronix_my_post_ids') || '{}');
+        return Boolean(post.id && misIds[post.id]);
+      } catch {
+        return false;
+      }
+    })();
   const puedeEliminar = Boolean(onEliminar) && (esMio || post.esEjemplo || String(post.id || '').startsWith('seed-'));
   const tags = (post.stack || 'Software, Código Abierto')
     .split(',')

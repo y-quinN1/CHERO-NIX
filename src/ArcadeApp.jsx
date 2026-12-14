@@ -329,7 +329,12 @@ export default function ArcadeApp() {
         const rawNuevo = await res.json();
         const nuevo = normalizeCommunityPost(rawNuevo);
         if (nuevo && nuevo.id) {
-          setPosts((prev) => (prev.some((p) => p.id === nuevo.id) ? prev : [nuevo, ...prev]));
+          const misIds = readStorage('cheronix_my_post_ids', {});
+          writeStorage('cheronix_my_post_ids', { ...misIds, [nuevo.id]: true });
+          const nuevoMarcado = { ...nuevo, creadoEnEsteNavegador: true };
+          setPosts((prev) =>
+            prev.some((p) => p.id === nuevoMarcado.id) ? prev : [nuevoMarcado, ...prev]
+          );
           if (!sessionUser) {
             setAliasUsuario(autorFinal);
             writeStorage('cheronix_alias', autorFinal);
@@ -479,7 +484,7 @@ export default function ArcadeApp() {
             body: JSON.stringify({
               accion: 'eliminar',
               id: post.id,
-              autor: sessionUser?.username || aliasUsuario || post.autor,
+              autor: post.autor || sessionUser?.username || aliasUsuario,
             }),
             signal: AbortSignal.timeout(10000),
           });
