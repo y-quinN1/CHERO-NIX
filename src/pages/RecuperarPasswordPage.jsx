@@ -55,9 +55,10 @@ export default function RecuperarPasswordPage() {
       }
     >
       <div className="retro-inset p-2.5 text-xs text-[var(--text-muted)] leading-relaxed">
-        <strong className="text-[var(--text-main)]">Aviso:</strong> el envío automático de correos
-        externos no está habilitado en esta versión, por lo que no llegará un mensaje a tu bandeja.
-        Si olvidaste tu acceso, puedes crear una cuenta nueva o entrar en{' '}
+        <strong className="text-[var(--text-main)]">Nota de esta versión:</strong> el flujo de
+        tokens de recuperación ya está listo en la arquitectura; la entrega automática por correo
+        transaccional se habilitará en la próxima iteración. Mientras tanto, puedes crear un acceso
+        nuevo o explorar el{' '}
         <Link to="/demo" className="underline text-[#2E8B75] font-semibold">
           Modo Demo (dummy1)
         </Link>

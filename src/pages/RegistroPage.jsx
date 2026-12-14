@@ -49,7 +49,7 @@ export default function RegistroPage() {
   return (
     <AuthShell
       title="NUEVO JUGADOR"
-      subtitle="Alta de desarrollador. Tu cuenta queda activa al instante (sin envío de correos externos en esta versión)."
+      subtitle="Alta de desarrollador con activación inmediata. La verificación por correo transaccional se habilitará en la próxima iteración."
       footer={
         <p className="text-center text-xs text-[var(--text-muted)] mt-4">
           ¿Ya tienes ficha?{' '}
