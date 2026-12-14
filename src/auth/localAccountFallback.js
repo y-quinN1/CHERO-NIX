@@ -209,6 +209,28 @@ function readState() {
     if (!raw) return createInitialState();
     const parsed = JSON.parse(raw);
     if (!parsed || !Array.isArray(parsed.users)) return createInitialState();
+
+    // Migra cuentas demo en caché si aún conservan un nombre anterior
+    let changed = false;
+    parsed.users.forEach((u) => {
+      if (
+        (u.id === 'user_demo_sandbox' || u.accountType === 'demo-sandbox') &&
+        (u.username !== 'dummy1' || u.displayName !== 'dummy1')
+      ) {
+        u.username = 'dummy1';
+        u.displayName = 'dummy1';
+        changed = true;
+      }
+    });
+    if (changed && Array.isArray(parsed.activity)) {
+      const freshSeed = buildDemoSeed('user_demo_sandbox');
+      parsed.activity = [
+        ...parsed.activity.filter((item) => item.userId !== 'user_demo_sandbox'),
+        ...freshSeed.activity,
+      ];
+    }
+    if (changed) writeState(parsed);
+
     return parsed;
   } catch {
     return createInitialState();
