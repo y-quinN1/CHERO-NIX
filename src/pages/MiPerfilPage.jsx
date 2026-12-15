@@ -309,9 +309,10 @@ export default function MiPerfilPage({
     const items = [];
     if (scopedDashboard?.activity?.length) {
       scopedDashboard.activity.forEach((act) => {
-        const cleanText = String(act.text || '')
-          .replace(/DEVPULSE_90/gi, 'CHERO-NIX')
-          .replace(/Cuenta creada\.\s*Bienvenido al gabinete CHERO-NIX\.?/gi, 'Cuenta creada en CHERO-NIX.');
+        const cleanText = String(act.text || '').replace(
+          /Cuenta creada\.\s*Bienvenido al gabinete CHERO-NIX\.?/gi,
+          'Cuenta creada en CHERO-NIX.',
+        );
         items.push({
           id: act.id,
           text: cleanText,

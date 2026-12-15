@@ -22,7 +22,7 @@ import {
 import { progresoDeXp, XP_REWARDS } from './progression.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const COOKIE = 'dp_session';
+const COOKIE = 'cheronix_session';
 const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
 const BCRYPT_ROUNDS = 10;
 
