@@ -1,0 +1,64 @@
+name: Deploy AWS Lambda (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      function_name:
+        description: 'Nombre de la función AWS Lambda a actualizar'
+        required: true
+        type: string
+      aws_region:
+        description: 'Región de AWS donde vive la Lambda'
+        required: true
+        default: 'us-east-2'
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy-lambda:
+    name: Empaquetar y desplegar Lambda a AWS
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v5
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Validar sintaxis y pruebas unitarias antes de desplegar
+        run: |
+          python -m py_compile aws/lambda_function.py aws/test_lambda_function.py
+          python -m unittest discover -s aws -p "test_*.py" -v
+
+      - name: Verificar secreto AWS_ROLE_TO_ASSUME configurado
+        env:
+          ROLE_ARN: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+        run: |
+          if [ -z "$ROLE_ARN" ]; then
+            echo "::error::Configura el secret AWS_ROLE_TO_ASSUME (IAM Role OIDC para GitHub Actions) en Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Autenticar en AWS mediante OIDC
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ inputs.aws_region }}
+
+      - name: Empaquetar aws/lambda_function.py
+        run: zip -j lambda_package.zip aws/lambda_function.py
+
+      - name: Actualizar código en AWS Lambda
+        env:
+          FUNCTION_NAME: ${{ inputs.function_name }}
+        run: |
+          aws lambda update-function-code \
+            --function-name "$FUNCTION_NAME" \
+            --zip-file fileb://lambda_package.zip

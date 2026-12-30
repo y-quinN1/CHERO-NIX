@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-and-auth-api:
+    name: Frontend & Auth API (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22.x, 24.x]
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v5
+
+      - name: Configurar Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Instalar dependencias limpias
+        run: npm ci
+
+      - name: Ejecutar linter (oxlint)
+        run: npm run lint
+
+      - name: Ejecutar pruebas de API y seguridad de cuentas
+        run: npm run test:auth
+
+      - name: Compilar bundle de producción (Vite)
+        run: npm run build
+
+  aws-lambda-backend:
+    name: AWS Lambda Audit Backend (Python 3.12)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v5
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Verificar sintaxis de Python
+        run: python -m py_compile aws/lambda_function.py aws/test_lambda_function.py
+
+      - name: Ejecutar pruebas unitarias de Lambda
+        run: python -m unittest discover -s aws -p "test_*.py" -v

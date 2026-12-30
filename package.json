@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "concurrently -k \"npm run server\" \"vite\"",
     "server": "node server/index.js",
+    "test": "npm run test:auth",
     "test:auth": "node --test server/auth.test.js",
+    "test:lambda": "python -m unittest discover -s aws -p \"test_*.py\" -v",
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview"

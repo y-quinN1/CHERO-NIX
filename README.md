@@ -1,5 +1,8 @@
 # CHERO-NIX — Portafolio Dev Validado por IA en AWS
 
+[![CI](https://github.com/y-quinN1/CHERO-NIX/actions/workflows/ci.yml/badge.svg)](https://github.com/y-quinN1/CHERO-NIX/actions/workflows/ci.yml)
+[![CodeQL Security](https://github.com/y-quinN1/CHERO-NIX/actions/workflows/codeql.yml/badge.svg)](https://github.com/y-quinN1/CHERO-NIX/actions/workflows/codeql.yml)
+
 ![CHERO-NIX Banner](./public/og-image.png)
 
 > **"LinkedIn te deja decir que sabes; CHERO-NIX lo demuestra con código auditado."**
@@ -81,6 +84,14 @@ npm run dev
 ```
 
 - Abre `http://localhost:5173` en tu navegador (levanta simultáneamente el frontend en Vite y el servidor Express local de cuentas en el puerto `8787`).
+- Para ejecutar el linter y las suites de pruebas automatizadas (API de cuentas + Lambda en Python):
+
+```bash
+npm run lint
+npm test
+npm run test:lambda
+```
+
 - Para generar el paquete optimizado de producción:
 
 ```bash
