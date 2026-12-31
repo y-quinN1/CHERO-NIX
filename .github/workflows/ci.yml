@@ -37,6 +37,9 @@ jobs:
       - name: Instalar dependencias limpias
         run: npm ci
 
+      - name: Verificar tipos estrictos (TypeScript 7)
+        run: npm run typecheck
+
       - name: Ejecutar linter (oxlint)
         run: npm run lint
 

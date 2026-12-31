@@ -41,7 +41,7 @@ CHERO-NIX emplea una arquitectura **100% Serverless orientada a eventos** para e
 ```mermaid
 flowchart LR
     U["Navegador / Desarrollador\n(Modo Día & Noche 16-Bit)"]
-    AMP["AWS Amplify\nHosting SPA (React 19 + Vite)"]
+    AMP["AWS Amplify\nHosting SPA (React 19 + TypeScript 7 + Vite)"]
     LMB["AWS Lambda (Python 3.12)\nFunction URL + Sanitización"]
     BDK["Amazon Bedrock\nAmazon Nova Micro (Converse API)\nAuditoría Técnica IA"]
     DDB[("Amazon DynamoDB\nTabla: DevSocialPosting\nPublicaciones, Auditoría y Prestigio")]
@@ -84,9 +84,10 @@ npm run dev
 ```
 
 - Abre `http://localhost:5173` en tu navegador (levanta simultáneamente el frontend en Vite y el servidor Express local de cuentas en el puerto `8787`).
-- Para ejecutar el linter y las suites de pruebas automatizadas (API de cuentas + Lambda en Python):
+- Para ejecutar la verificación estricta de tipos (TypeScript 7), el linter y las suites de pruebas automatizadas (API de cuentas + Lambda en Python):
 
 ```bash
+npm run typecheck
 npm run lint
 npm test
 npm run test:lambda
