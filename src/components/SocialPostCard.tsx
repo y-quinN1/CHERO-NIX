@@ -22,6 +22,7 @@ import PixelAvatar from './PixelAvatar';
 import { calcularNivel } from '../utils/levels';
 import { sanitizeSafeUrl } from '../utils/url';
 import { isMeaningfulProjectUrl } from '../utils/technicalAudit';
+import { hasPostDeleteToken } from '../utils/wallSecurity';
 
 const REACTIONS: Array<{
   label: string;
@@ -109,24 +110,12 @@ const SocialPostCard = React.memo(function SocialPostCard({
     : post.auditoria?.estado || 'CUARENTENA';
   const rawSafeUrl = sanitizeSafeUrl(post.url_descarga);
   const safeUrl = isMeaningfulProjectUrl(rawSafeUrl) && rawSafeUrl ? rawSafeUrl : '';
+  const esSeed = Boolean(post.esEjemplo) || String(post.id || '').startsWith('seed-');
+  const tieneClaveAutoria = hasPostDeleteToken(post.id);
   const esMio =
-    Boolean(post.creadoEnEsteNavegador) ||
-    String(post.autor || '').trim().toLowerCase() ===
-      String(miUsuarioNombre || '').trim().toLowerCase() ||
-    (() => {
-      try {
-        const misIds = JSON.parse(localStorage.getItem('cheronix_my_post_ids') || '{}') as Record<
-          string,
-          boolean
-        >;
-        return Boolean(post.id && misIds[post.id]);
-      } catch {
-        return false;
-      }
-    })();
-  const puedeEliminar =
-    Boolean(onEliminar) &&
-    (esMio || Boolean(post.esEjemplo) || String(post.id || '').startsWith('seed-'));
+    tieneClaveAutoria ||
+    (!esSeed && Boolean(post.creadoEnEsteNavegador) && tieneClaveAutoria);
+  const puedeEliminar = Boolean(onEliminar) && (tieneClaveAutoria || esSeed);
   const tags = (post.stack || 'Software, Código Abierto')
     .split(',')
     .map((t) => t.trim())

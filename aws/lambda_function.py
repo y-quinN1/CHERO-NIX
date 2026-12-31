@@ -1,6 +1,9 @@
+import hashlib
+import hmac
 import json
 import os
 import re
+import secrets
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -15,6 +18,12 @@ BEDROCK_MODEL_ID = os.environ.get('BEDROCK_MODEL_ID', 'us.amazon.nova-micro-v1:0
 dynamodb = boto3.resource('dynamodb', region_name=REGION)
 tabla = dynamodb.Table(TABLE_NAME)
 bedrock = boto3.client('bedrock-runtime', region_name=REGION)
+
+# Campos privados de servidor que NUNCA deben exponerse en respuestas públicas
+CAMPOS_INTERNOS = ('delete_token_hash', 'votos_hashes', 'delete_token')
+
+MIN_TOKEN_LEN = 16
+MAX_TOKEN_LEN = 128
 
 # Puntos oficiales cerrados en servidor (no confía en `delta` libre del cliente)
 CRITERIOS_PUNTOS = {
@@ -37,6 +46,8 @@ class DecimalEncoder(json.JSONEncoder):
     def default(self, obj):
         if isinstance(obj, Decimal):
             return int(obj) if obj % 1 == 0 else float(obj)
+        if isinstance(obj, set):
+            return list(obj)
         return super(DecimalEncoder, self).default(obj)
 
 
@@ -54,6 +65,46 @@ def limpiar_texto(valor, max_len, default=''):
         return default
     limpio = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f]', '', valor).strip()
     return limpio[:max_len] or default
+
+
+def generar_token_autoria():
+    """Genera una clave secreta aleatoria de 256 bits (CSPRNG) para autoría del post."""
+    return secrets.token_urlsafe(32)
+
+
+def hash_secreto(valor, namespace='delete'):
+    """Calcula un hash SHA-256 con separación de dominio para no almacenar secretos en claro."""
+    material = f'cheronix-v1:{namespace}:{valor}'.encode('utf-8')
+    return hashlib.sha256(material).hexdigest()
+
+
+def validar_token_cliente(valor):
+    """Valida formato y longitud mínima de un token opaco enviado por el cliente."""
+    if not isinstance(valor, str):
+        return ''
+    limpio = valor.strip()
+    if len(limpio) < MIN_TOKEN_LEN or len(limpio) > MAX_TOKEN_LEN:
+        return ''
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', limpio):
+        return ''
+    return limpio
+
+
+def sanitizar_post_publico(item):
+    """Elimina hashes internos y metadatos sensibles antes de responder al cliente."""
+    if not isinstance(item, dict):
+        return item
+    return {k: v for k, v in item.items() if k not in CAMPOS_INTERNOS}
+
+
+def es_error_condicional_dynamodb(err):
+    """Detecta ConditionalCheckFailedException tanto en botocore real como en mocks de prueba."""
+    response = getattr(err, 'response', None)
+    if isinstance(response, dict):
+        code = response.get('Error', {}).get('Code')
+        if code == 'ConditionalCheckFailedException':
+            return True
+    return err.__class__.__name__ == 'ConditionalCheckFailedException'
 
 
 def validar_url(url):
@@ -134,60 +185,118 @@ def lambda_handler(event, context):
         if metodo == 'GET':
             items = tabla.scan(Limit=80).get('Items', [])
             items.sort(key=lambda x: str(x.get('fecha', '')), reverse=True)
-            return responder(200, items)
+            publicos = [sanitizar_post_publico(item) for item in items]
+            return responder(200, publicos)
 
         if metodo == 'POST':
             raw_body = event.get('body') or '{}'
             if isinstance(raw_body, str) and len(raw_body) > 16384:
                 return responder(413, {'error': 'Payload demasiado grande'})
 
-            body = json.loads(raw_body) if isinstance(raw_body, str) else raw_body
+            try:
+                body = json.loads(raw_body) if isinstance(raw_body, str) else raw_body
+            except (json.JSONDecodeError, TypeError):
+                return responder(400, {'error': 'JSON inválido en la solicitud'})
+
+            if not isinstance(body, dict):
+                return responder(400, {'error': 'El cuerpo de la solicitud debe ser un objeto JSON'})
+
             accion = body.get('accion', 'crear')
 
-            # 1. Eliminar publicación (solo permitida al autor de la publicación)
+            # 1. Eliminar publicación (requiere clave secreta de autoría verificada con SHA-256)
             if accion == 'eliminar':
                 post_id = limpiar_texto(body.get('id'), 100)
-                autor_solicitante = limpiar_texto(body.get('autor'), 40).lower()
-                if not post_id or not autor_solicitante:
-                    return responder(400, {'error': 'ID y autor requeridos'})
+                delete_token = validar_token_cliente(body.get('delete_token'))
+                if not post_id:
+                    return responder(400, {'error': 'ID de publicación requerido'})
+                if not delete_token:
+                    return responder(400, {'error': 'Clave de autoría (delete_token) requerida o con formato inválido'})
 
                 existente = tabla.get_item(Key={'id': post_id}).get('Item')
                 if not existente:
                     return responder(404, {'error': 'Publicación no encontrada'})
-                if str(existente.get('autor', '')).strip().lower() != autor_solicitante:
-                    return responder(403, {'error': 'Solo el autor puede eliminar su publicación'})
 
-                tabla.delete_item(Key={'id': post_id})
+                hash_guardado = existente.get('delete_token_hash')
+                if not isinstance(hash_guardado, str) or not hash_guardado:
+                    return responder(
+                        403,
+                        {'error': 'Publicación heredada protegida: no tiene clave de autoría verificable'},
+                    )
+
+                hash_solicitado = hash_secreto(delete_token, namespace='delete')
+                if not hmac.compare_digest(hash_solicitado, hash_guardado):
+                    return responder(403, {'error': 'Solo el autor original puede eliminar su publicación'})
+
+                try:
+                    tabla.delete_item(
+                        Key={'id': post_id},
+                        ConditionExpression='delete_token_hash = :h',
+                        ExpressionAttributeValues={':h': hash_solicitado},
+                    )
+                except Exception as del_err:
+                    if es_error_condicional_dynamodb(del_err):
+                        return responder(403, {'error': 'Verificación de autoría fallida al eliminar'})
+                    raise
+
                 return responder(200, {'ok': True, 'id': post_id})
 
-            # 2. Puntuar proyecto o reportar (delta calculado en servidor según criterio)
+            # 2. Puntuar proyecto o reportar (delta calculado en servidor + bloqueo atómico de voto duplicado)
             if accion == 'votar':
                 post_id = limpiar_texto(body.get('id'), 100)
                 if not post_id:
                     return responder(400, {'error': 'ID de publicación requerido'})
 
                 criterio = limpiar_texto(body.get('criterio'), 40, '')
-                if criterio in CRITERIOS_PUNTOS:
-                    delta = CRITERIOS_PUNTOS[criterio]
-                else:
+                if criterio not in CRITERIOS_PUNTOS:
                     return responder(400, {'error': 'Criterio de votación no válido'})
+                delta = CRITERIOS_PUNTOS[criterio]
 
-                res = tabla.update_item(
-                    Key={'id': post_id},
-                    UpdateExpression=(
-                        'SET prestigio = if_not_exists(prestigio, :inicio) + :val, '
-                        'votos_count = if_not_exists(votos_count, :zero) + :uno'
-                    ),
-                    ExpressionAttributeValues={':val': delta, ':inicio': 0, ':zero': 0, ':uno': 1},
-                    ReturnValues='UPDATED_NEW',
-                )
+                voter_token = validar_token_cliente(body.get('voter_token'))
+                if not voter_token:
+                    return responder(400, {'error': 'Identificador de votante (voter_token) requerido o inválido'})
+
+                voter_hash = hash_secreto(voter_token, namespace='voter')
+
+                try:
+                    res = tabla.update_item(
+                        Key={'id': post_id},
+                        UpdateExpression=(
+                            'SET prestigio = if_not_exists(prestigio, :inicio) + :val, '
+                            'votos_count = if_not_exists(votos_count, :zero) + :uno '
+                            'ADD votos_hashes :vh_set'
+                        ),
+                        ConditionExpression=(
+                            'attribute_exists(id) AND '
+                            '(attribute_not_exists(votos_hashes) OR NOT contains(votos_hashes, :vh))'
+                        ),
+                        ExpressionAttributeValues={
+                            ':val': delta,
+                            ':inicio': 0,
+                            ':zero': 0,
+                            ':uno': 1,
+                            ':vh': voter_hash,
+                            ':vh_set': {voter_hash},
+                        },
+                        ReturnValues='UPDATED_NEW',
+                    )
+                except Exception as vote_err:
+                    if es_error_condicional_dynamodb(vote_err):
+                        existente = tabla.get_item(Key={'id': post_id}).get('Item')
+                        if not existente:
+                            return responder(404, {'error': 'Publicación no encontrada'})
+                        return responder(409, {'error': 'Ya registraste tu voto en esta publicación'})
+                    raise
+
                 return responder(200, {
                     'id': post_id,
                     'criterio': criterio,
                     'nuevo_prestigio': res['Attributes']['prestigio'],
                 })
 
-            # 3. Crear publicación con auditoría estricta en Amazon Bedrock (Nova Micro)
+            # 3. Crear publicación con auditoría estricta en Amazon Bedrock y clave de autoría SHA-256
+            if accion != 'crear':
+                return responder(400, {'error': 'Acción no válida'})
+
             autor = limpiar_texto(body.get('autor'), 40, 'DevAnonimo')
             rol = limpiar_texto(body.get('rol'), 40, 'Proyecto')
             disponible = bool(body.get('disponible', True))
@@ -265,6 +374,7 @@ def lambda_handler(event, context):
                     auditoria = evaluar_respaldo_estricto(titulo, descripcion, stack, url_descarga)
                     puntos_iniciales = auditoria['score']
 
+            delete_token = generar_token_autoria()
             nuevo_post = {
                 'id': str(uuid.uuid4()),
                 'autor': autor,
@@ -278,10 +388,13 @@ def lambda_handler(event, context):
                 'prestigio': puntos_iniciales,
                 'votos_count': 1,
                 'fecha': datetime.now(timezone.utc).isoformat(),
+                'delete_token_hash': hash_secreto(delete_token, namespace='delete'),
             }
 
             tabla.put_item(Item=nuevo_post)
-            return responder(200, nuevo_post)
+            respuesta_creacion = sanitizar_post_publico(nuevo_post)
+            respuesta_creacion['delete_token'] = delete_token
+            return responder(200, respuesta_creacion)
 
         return responder(405, {'error': 'Método no permitido'})
 

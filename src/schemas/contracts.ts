@@ -36,6 +36,20 @@ export const LambdaPostRawSchema = z
 
 export const LambdaPostsResponseSchema = z.array(LambdaPostRawSchema);
 
+export const LambdaCreatePostResponseSchema = LambdaPostRawSchema.extend({
+  delete_token: z.string().min(16).max(128).optional(),
+});
+
+export const LambdaVoteResponseSchema = z.object({
+  id: z.string(),
+  criterio: z.string(),
+  nuevo_prestigio: z.coerce.number(),
+});
+
+export const LambdaErrorResponseSchema = z.object({
+  error: z.string().optional(),
+});
+
 export type LambdaPostRaw = z.infer<typeof LambdaPostRawSchema>;
 
 export const PublicAccountUserSchema = z.object({

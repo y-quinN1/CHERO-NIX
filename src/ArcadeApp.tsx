@@ -1,7 +1,12 @@
 import React, { Suspense, lazy, useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { LambdaPostsResponseSchema } from './schemas/contracts';
+import {
+  LambdaCreatePostResponseSchema,
+  LambdaErrorResponseSchema,
+  LambdaPostsResponseSchema,
+  LambdaVoteResponseSchema,
+} from './schemas/contracts';
 import type {
   AppNotification,
   AvatarCosmetics,
@@ -38,6 +43,12 @@ import { useAuth } from './auth/useAuth';
 import { INITIAL_POLL, INITIAL_DEBATES, evaluarRetosUsuario } from './utils/levels';
 import { mergeCommunityPosts, normalizeCommunityPost, postKey } from './utils/communitySeeds';
 import { sanitizeSafeUrl } from './utils/url';
+import {
+  getOrCreateVoterToken,
+  getPostDeleteToken,
+  removePostDeleteToken,
+  savePostDeleteToken,
+} from './utils/wallSecurity';
 import {
   CosmeticsContext,
   readCosmeticsMap,
@@ -362,9 +373,24 @@ export default function ArcadeApp() {
           body: JSON.stringify(payload),
           signal: AbortSignal.timeout(15000),
         });
-        const rawNuevo: unknown = await res.json();
+        const rawNuevo: unknown = await res.json().catch(() => null);
+        if (!res.ok) {
+          const errParsed = LambdaErrorResponseSchema.safeParse(rawNuevo);
+          showToast(
+            errParsed.success && errParsed.data.error
+              ? errParsed.data.error.toUpperCase()
+              : 'NO SE PUDO PUBLICAR EN AWS LAMBDA',
+            '#D95B43',
+          );
+          return false;
+        }
+        const parsedCreate = LambdaCreatePostResponseSchema.safeParse(rawNuevo);
+        const deleteToken = parsedCreate.success ? parsedCreate.data.delete_token : undefined;
         const nuevo = normalizeCommunityPost(rawNuevo);
         if (nuevo && nuevo.id) {
+          if (deleteToken) {
+            savePostDeleteToken(nuevo.id, deleteToken);
+          }
           const misIds = readStorage<Record<string, boolean>>('cheronix_my_post_ids', {});
           writeStorage('cheronix_my_post_ids', { ...misIds, [nuevo.id]: true });
           const nuevoMarcado: CommunityPost = { ...nuevo, creadoEnEsteNavegador: true };
@@ -375,7 +401,7 @@ export default function ArcadeApp() {
             setAliasUsuario(autorFinal);
             writeStorage('cheronix_alias', autorFinal);
           }
-          showToast('PUBLICACIÓN APROBADA Y AÑADIDA AL MURO', '#2E8B75');
+          showToast('PUBLICACIÓN APROBADA Y PROTEGIDA CON CLAVE DE AUTORÍA', '#2E8B75');
           agregarNotificacion(`Publicaste "${nuevo.titulo}" y recibió revisión técnica.`);
           return true;
         }
@@ -413,17 +439,16 @@ export default function ArcadeApp() {
         return;
       }
       lastVoteAtRef.current[id] = now;
-      const nextVotes = {
-        ...currentVotes,
-        [userKey]: { ...(currentVotes[userKey] || {}), [id]: criterio },
-      };
-      writeStorage('cheronix_post_votes', nextVotes);
-      setPostVotesMap(nextVotes);
-
-      setPosts((prev) =>
-        prev.map((p) => (p.id === id ? { ...p, prestigio: (p.prestigio || 0) + delta } : p)),
-      );
       if (String(id).startsWith('seed-')) {
+        const nextVotes = {
+          ...currentVotes,
+          [userKey]: { ...(currentVotes[userKey] || {}), [id]: criterio },
+        };
+        writeStorage('cheronix_post_votes', nextVotes);
+        setPostVotesMap(nextVotes);
+        setPosts((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, prestigio: (p.prestigio || 0) + delta } : p)),
+        );
         const seedVotes = readStorage<Record<string, number>>('cheronix_seed_votes', {});
         seedVotes[id] = Number(seedVotes[id] || 0) + delta;
         writeStorage('cheronix_seed_votes', seedVotes);
@@ -433,19 +458,69 @@ export default function ArcadeApp() {
         );
         return;
       }
+
+      const prevVotes = currentVotes;
+      const nextVotes = {
+        ...currentVotes,
+        [userKey]: { ...(currentVotes[userKey] || {}), [id]: criterio },
+      };
+      writeStorage('cheronix_post_votes', nextVotes);
+      setPostVotesMap(nextVotes);
+      setPosts((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, prestigio: (p.prestigio || 0) + delta } : p)),
+      );
+
+      const rollbackVote = () => {
+        writeStorage('cheronix_post_votes', prevVotes);
+        setPostVotesMap(prevVotes);
+        setPosts((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, prestigio: (p.prestigio || 0) - delta } : p)),
+        );
+      };
+
       try {
-        await fetch(API_URL, {
+        const voterToken = getOrCreateVoterToken();
+        const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ accion: 'votar', id, delta, criterio }),
+          body: JSON.stringify({ accion: 'votar', id, criterio, voter_token: voterToken }),
           signal: AbortSignal.timeout(10000),
         });
+        const rawResp: unknown = await res.json().catch(() => null);
+        if (res.status === 409) {
+          // Sincroniza el bloqueo del servidor: mantiene la marca local para no repetir el intento
+          setPosts((prev) =>
+            prev.map((p) => (p.id === id ? { ...p, prestigio: (p.prestigio || 0) - delta } : p)),
+          );
+          showToast('YA REGISTRASTE TU VOTO EN ESTA PUBLICACIÓN', '#E6A13C');
+          return;
+        }
+        if (!res.ok) {
+          rollbackVote();
+          const errParsed = LambdaErrorResponseSchema.safeParse(rawResp);
+          showToast(
+            errParsed.success && errParsed.data.error
+              ? errParsed.data.error.toUpperCase()
+              : 'NO SE PUDO REGISTRAR EL VOTO',
+            '#D95B43',
+          );
+          return;
+        }
+        const parsedVote = LambdaVoteResponseSchema.safeParse(rawResp);
+        if (parsedVote.success) {
+          const exactScore = parsedVote.data.nuevo_prestigio;
+          setPosts((prev) =>
+            prev.map((p) => (p.id === id ? { ...p, prestigio: exactScore } : p)),
+          );
+        }
         showToast(
           `${criterio.toUpperCase()} (${delta > 0 ? `+${delta}` : delta} XP)`,
           delta > 0 ? '#2E8B75' : '#D95B43',
         );
       } catch (err) {
         console.error('Error votando:', err);
+        rollbackVote();
+        showToast('SIN CONEXIÓN PARA REGISTRAR EL VOTO', '#D95B43');
       }
     },
     [showToast, sessionUser, aliasUsuario],
@@ -505,34 +580,60 @@ export default function ArcadeApp() {
     async (post: CommunityPost) => {
       if (!post) return;
       const key = postKey(post);
-      const deleted = readStorage<Record<string, boolean>>('cheronix_deleted_posts', {});
-      const nextDeleted: Record<string, boolean> = {
-        ...deleted,
-        ...(post.id ? { [post.id]: true } : {}),
-        ...(key ? { [key]: true } : {}),
-      };
-      writeStorage('cheronix_deleted_posts', nextDeleted);
-      setPosts((prev) => prev.filter((p) => p.id !== post.id && postKey(p) !== key));
-      showToast('PUBLICACIÓN ELIMINADA DEL MURO', '#D95B43');
+      const esSeed = !post.id || String(post.id).startsWith('seed-') || Boolean(post.esEjemplo);
 
-      if (post.id && !String(post.id).startsWith('seed-') && !post.esEjemplo) {
-        try {
-          await fetch(API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              accion: 'eliminar',
-              id: post.id,
-              autor: post.autor || sessionUser?.username || aliasUsuario,
-            }),
-            signal: AbortSignal.timeout(10000),
-          });
-        } catch {
-          // Ya quedó eliminada localmente para que no reaparezca al recargar
+      if (esSeed) {
+        const deleted = readStorage<Record<string, boolean>>('cheronix_deleted_posts', {});
+        const nextDeleted: Record<string, boolean> = {
+          ...deleted,
+          ...(post.id ? { [post.id]: true } : {}),
+          ...(key ? { [key]: true } : {}),
+        };
+        writeStorage('cheronix_deleted_posts', nextDeleted);
+        setPosts((prev) => prev.filter((p) => p.id !== post.id && postKey(p) !== key));
+        showToast('PUBLICACIÓN DE EJEMPLO OCULTADA', '#D95B43');
+        return;
+      }
+
+      const deleteToken = getPostDeleteToken(post.id);
+      if (!deleteToken) {
+        showToast('NO TIENES LA CLAVE DE AUTORÍA PARA ELIMINAR ESTA PUBLICACIÓN', '#D95B43');
+        return;
+      }
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            accion: 'eliminar',
+            id: post.id,
+            delete_token: deleteToken,
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!res.ok && res.status !== 404) {
+          const rawErr: unknown = await res.json().catch(() => null);
+          const errParsed = LambdaErrorResponseSchema.safeParse(rawErr);
+          showToast(
+            errParsed.success && errParsed.data.error
+              ? errParsed.data.error.toUpperCase()
+              : 'EL SERVIDOR RECHAZÓ LA ELIMINACIÓN',
+            '#D95B43',
+          );
+          return;
         }
+        removePostDeleteToken(post.id);
+        const deleted = readStorage<Record<string, boolean>>('cheronix_deleted_posts', {});
+        writeStorage('cheronix_deleted_posts', { ...deleted, [post.id]: true, [key]: true });
+        setPosts((prev) => prev.filter((p) => p.id !== post.id && postKey(p) !== key));
+        showToast('PUBLICACIÓN ELIMINADA DEL MURO', '#D95B43');
+      } catch (err) {
+        console.error('Error eliminando publicación:', err);
+        showToast('SIN CONEXIÓN PARA ELIMINAR LA PUBLICACIÓN', '#D95B43');
       }
     },
-    [showToast, sessionUser, aliasUsuario],
+    [showToast],
   );
 
   const handleToggleSeguir = (autor: string) => {
